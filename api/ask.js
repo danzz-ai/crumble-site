@@ -1,8 +1,10 @@
 // Crumble — /api/ask
 // Vercel serverless function. Answers "Ask Crumble anything on chain"
-// questions for real: it reads the visitor's question, pulls live Pons
-// pool data from GeckoTerminal (Robinhood Chain), and asks Gemini
-// (gemini-3.5-flash-lite) to answer with that data as context.
+// questions for real: it reads the visitor's question, pulls live chain
+// data as context, and asks Gemini (gemini-3.5-flash-lite) to answer.
+// Mode (POST body "mode"): "pons" (default) = live Pons pool data from
+// GeckoTerminal (Robinhood Chain); "montra" = live Montra token data
+// from the Montra public API (Elysium, HYPE).
 //
 // SETUP: the Gemini key is read ONLY from the GEMINI_API_KEY environment
 // variable (Vercel dashboard → Project → Settings → Environment
@@ -10,6 +12,10 @@
 
 const GECKO_NEW_POOLS =
   "https://api.geckoterminal.com/api/v2/networks/robinhood/new_pools";
+const MONTRA_NEW =
+  "https://api.montramarkets.xyz/api/tokens?sort=new&limit=25";
+const MONTRA_TRENDING =
+  "https://api.montramarkets.xyz/api/tokens?sort=trending&limit=25";
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -69,6 +75,43 @@ function poolContext(pools) {
     .join("\n");
 }
 
+function fmtPct(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return "n/a";
+  return (n > 0 ? "+" : "") + n.toFixed(1) + "%";
+}
+
+function fmtNum(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return "n/a";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(Math.round(n * 100) / 100);
+}
+
+function tokenContext(tokens) {
+  return tokens
+    .slice(0, 25)
+    .map((t, i) => {
+      const priceHype = t.price != null ? fmtNum(t.price) + " HYPE" : "n/a";
+      const launched = t.launchedAt
+        ? new Date(t.launchedAt).toISOString().slice(0, 10)
+        : "?";
+      const stage =
+        t.graduation && t.graduation.stage ? t.graduation.stage : "?";
+      return [
+        `${i + 1}. ${t.symbol || "?"} (${t.name || "?"})`,
+        `price ${priceHype} (${fmtUsd(t.priceUsd)})`,
+        `market cap ${fmtUsd(t.marketCapUsd)}`,
+        `vol h1 ${fmtUsd(t.volume1hUsd)} / h24 ${fmtUsd(t.volume24hUsd)}`,
+        `change 24h ${fmtPct(t.change24hPct)}`,
+        `holders ${t.holders ?? "n/a"} / trades ${t.swaps ?? "n/a"}`,
+        `launched ${launched} · stage ${stage}`,
+      ].join(" · ");
+    })
+    .join("\n");
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return sendJson(res, 405, { ok: false, error: "Method not allowed — use POST." });
@@ -89,40 +132,81 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 400, { ok: false, error: "No question was sent." });
   }
   const agents = Math.min(6, Math.max(1, parseInt(body.agents, 10) || 3));
+  const mode = body.mode === "montra" ? "montra" : "pons";
 
-  // 1) Live Pons pool data from GeckoTerminal (Robinhood Chain).
+  // 1) Live chain data: Pons pools from GeckoTerminal (Robinhood Chain),
+  //    or Montra tokens from the Montra public API (Elysium).
   let pools = [];
   let poolsLive = false;
-  try {
-    const gRes = await fetch(GECKO_NEW_POOLS, {
-      headers: { Accept: "application/json" },
-    });
-    if (gRes.ok) {
-      const gJson = await gRes.json();
-      if (Array.isArray(gJson.data)) {
-        pools = gJson.data;
-        poolsLive = pools.length > 0;
+  if (mode === "montra") {
+    try {
+      const [newRes, trendRes] = await Promise.all([
+        fetch(MONTRA_NEW, { headers: { Accept: "application/json" } }),
+        fetch(MONTRA_TRENDING, { headers: { Accept: "application/json" } }),
+      ]);
+      const seen = new Set();
+      for (const r of [newRes, trendRes]) {
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (Array.isArray(j.tokens)) {
+          for (const t of j.tokens) {
+            if (t && t.address && !seen.has(t.address.toLowerCase())) {
+              seen.add(t.address.toLowerCase());
+              pools.push(t);
+            }
+          }
+        }
       }
+      poolsLive = pools.length > 0;
+    } catch (e) {
+      pools = [];
+      poolsLive = false;
     }
-  } catch (e) {
-    pools = [];
-    poolsLive = false;
+  } else {
+    try {
+      const gRes = await fetch(GECKO_NEW_POOLS, {
+        headers: { Accept: "application/json" },
+      });
+      if (gRes.ok) {
+        const gJson = await gRes.json();
+        if (Array.isArray(gJson.data)) {
+          pools = gJson.data;
+          poolsLive = pools.length > 0;
+        }
+      }
+    } catch (e) {
+      pools = [];
+      poolsLive = false;
+    }
   }
 
-  const context = poolsLive
-    ? poolContext(pools)
-    : "(Live pool data could not be fetched from GeckoTerminal just now — say so plainly if the question needs pool numbers, and do not invent any.)";
+  const context =
+    mode === "montra"
+      ? poolsLive
+        ? tokenContext(pools)
+        : "(Live token data could not be fetched from the Montra API just now — say so plainly if the question needs token numbers, and do not invent any.)"
+      : poolsLive
+      ? poolContext(pools)
+      : "(Live pool data could not be fetched from GeckoTerminal just now — say so plainly if the question needs pool numbers, and do not invent any.)";
 
   // 2) Ask Gemini with the question + pool data as context.
   const prompt = [
-    "You are Crumble, an on-chain AI desk for Pons coins on Robinhood Chain.",
-    "Answer the visitor's question using ONLY the live pool data below for any numbers, prices, volumes, or coin names. Never invent figures that are not in the data. If the data does not cover the question, say that honestly and answer what you can in general terms.",
+    mode === "montra"
+      ? "You are Crumble, an on-chain AI desk for Montra tokens on Elysium (HYPE)."
+      : "You are Crumble, an on-chain AI desk for Pons coins on Robinhood Chain.",
+    mode === "montra"
+      ? "Answer the visitor's question using ONLY the live token data below for any numbers, prices, volumes, or coin names. Never invent figures that are not in the data. If the data does not cover the question, say that honestly and answer what you can in general terms."
+      : "Answer the visitor's question using ONLY the live pool data below for any numbers, prices, volumes, or coin names. Never invent figures that are not in the data. If the data does not cover the question, say that honestly and answer what you can in general terms.",
     "Reply in the same language the visitor used.",
     "Keep the answer under 180 words, plain text, no markdown tables.",
     'Respond with ONLY a JSON object, no code fences: {"verdict":"BUY" | "WATCH" | "PASS" | "ANSWER","coin":"the main coin ticker the answer is about, or empty string","title":"a short headline for the answer, max 8 words","answer":"the full answer text"}',
-    "Use verdict BUY, WATCH, or PASS only when the question is about a specific coin or pool in the data; otherwise use ANSWER.",
+    mode === "montra"
+      ? "Use verdict BUY, WATCH, or PASS only when the question is about a specific coin or token in the data; otherwise use ANSWER."
+      : "Use verdict BUY, WATCH, or PASS only when the question is about a specific coin or pool in the data; otherwise use ANSWER.",
     "",
-    "LIVE PONS POOLS (GeckoTerminal, Robinhood Chain, newest first):",
+    mode === "montra"
+      ? "LIVE MONTRA TOKENS (Elysium, newest + trending):"
+      : "LIVE PONS POOLS (GeckoTerminal, Robinhood Chain, newest first):",
     context,
     "",
     "VISITOR QUESTION:",
@@ -194,6 +278,7 @@ module.exports = async function handler(req, res) {
     title: parsed && parsed.title ? String(parsed.title) : "Crumble's answer",
     answer: parsed && parsed.answer ? String(parsed.answer) : text,
     agents,
+    mode,
     model: GEMINI_MODEL,
     poolsLive,
     poolsUsed: pools.length,

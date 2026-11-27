@@ -50,8 +50,8 @@ button{font-family:inherit;cursor:pointer}
 .wallet-btn .bal{color:var(--green-d);font-weight:700}
 /* ---- trending ---- */
 .section-t{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
-.trend-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
-.trend-card{flex:0 0 230px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer}
+.trend-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin;scroll-snap-type:x proximity;scroll-padding-left:28px}
+.trend-card{flex:0 0 230px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;scroll-snap-align:start}
 .trend-card:hover{border-color:#c7d2fe;box-shadow:0 4px 16px rgba(16,24,40,.06)}
 .trend-card .rank{font-size:11px;font-weight:800;color:var(--muted)}
 .trend-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
@@ -62,8 +62,8 @@ button{font-family:inherit;cursor:pointer}
 .up{color:var(--green)} .down{color:var(--red)}
 /* ---- controls ---- */
 .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
-.tabs{display:flex;gap:4px;background:#eceef1;border-radius:12px;padding:4px}
-.tab{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:4px;background:#eceef1;border-radius:12px;padding:4px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap;flex:none}
 .tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
 .controls select{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;padding:0 10px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
@@ -154,12 +154,32 @@ table.trades td{padding:9px 8px;border-bottom:1px solid #f1f2f4;white-space:nowr
 @media (max-width:760px){
   .sidebar{width:60px}
   .side-btn span.tx{display:none}
+  .side-foot{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
   .main{padding:14px 14px 50px}
   .topbar h1{font-size:24px}
+  .topbar .btn{padding:0 14px}
+  .wallet-btn{max-width:100%}
   .search{min-width:0;flex:1}
   .spark{display:none}
   .tok-col.hide-m{display:none}
   #bubbles{height:320px}
+  /* token rows: give the name room, shrink the rest */
+  .tok-row{padding:10px 12px;gap:8px}
+  .tok-img{width:36px;height:36px;font-size:13px}
+  .tok-id .nm{font-size:14px}
+  .tok-id .meta{font-size:11px}
+  .nm-sym{display:none}
+  .tok-col .v{font-size:13px}
+  .tok-col .l{font-size:10px}
+  .pin-btn{width:30px;height:30px;font-size:13px}
+  /* filter tabs: one row, single line each, scroll sideways */
+  .controls .tabs{flex:1 1 100%;scrollbar-width:none}
+  .controls .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:8px 11px;font-size:12px}
+  .controls select{flex:none}
+  /* trending: snap so the first card is never half-cut */
+  .trend-row{scroll-snap-type:x mandatory;scroll-padding-left:14px}
+  .trend-card{flex-basis:200px}
 }
 </style>
 </head>
@@ -182,7 +202,7 @@ table.trades td{padding:9px 8px;border-bottom:1px solid #f1f2f4;white-space:nowr
           <h1>Launches</h1>
           <div class="sub">Tokens launching on Elysium via Montra — live data, server-side.</div>
         </div>
-        <label class="search">🔍 <input id="search" type="search" placeholder="Search name, ticker or address…" autocomplete="off" /></label>
+        <label class="search">🔍 <input id="search" type="search" placeholder="Search tokens…" autocomplete="off" /></label>
         <button class="btn btn-green" id="btn-launch-top">＋ Launch a token</button>
         <button class="btn btn-ghost wallet-btn" id="btn-wallet"><span>🔗</span><span class="addr">Connect wallet</span></button>
       </div>
@@ -439,7 +459,7 @@ function rowHtml(t) {
   const pin = isPinned(t.address);
   return '<div class="tok-row" data-addr="' + t.address + '">' +
     tokenImgHtml(t) +
-    '<div class="tok-id"><div class="nm">' + esc(t.name) + " · " + esc(t.symbol) + (pin ? " 📌" : "") + '</div>' +
+    '<div class="tok-id"><div class="nm"><span class="nm-name">' + esc(t.name) + '</span> <span class="nm-sym">· ' + esc(t.symbol) + '</span>' + (pin ? " 📌" : "") + '</div>' +
     '<div class="meta">' + shortAddr(t.creator) + " · HYPE · " + fmtAge(t.launchedAt) + " · " + fmtNum(t.holders) + " holders · " + fmtNum(t.swaps) + " swaps</div></div>" +
     sparkSvg(t.spark, chg) +
     '<div class="tok-col"><div class="v">' + fmtUsd(t.marketCapUsd) + '</div><div class="l">market cap</div></div>' +
@@ -512,7 +532,6 @@ $$(".side-btn").forEach((b) => b.addEventListener("click", () => {
   if (nav === "analytics") openStats();
   if (nav === "desk") location.href = "/desk";
 }));
-$("#btn-launch-top").addEventListener("click", openLaunchModal);
 </script>
 <script>
 "use strict";
@@ -945,6 +964,7 @@ async function openLaunchModal() {
     $("#launch-fee-box").innerHTML = '<div class="row"><span>Could not read the factory: ' + esc(e.message) + "</span></div>";
   }
 }
+$("#btn-launch-top").addEventListener("click", openLaunchModal);
 $("#btn-launch-cancel").addEventListener("click", () => closeOverlay("#launch-overlay"));
 ["f-firstbuy", "f-slippage", "f-supply"].forEach((id) =>
   document.getElementById(id).addEventListener("input", updateEstimate));

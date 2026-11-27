@@ -143,6 +143,13 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 .hero-logo{width:46px;height:49px;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(6,40,80,.35))}
 .hero h1{margin:8px 0 0;font-size:37px;font-weight:500;letter-spacing:-.015em;line-height:1.12;color:#fff;text-shadow:0 2px 22px rgba(15,45,95,.45)}
 .hero p{margin:10px 0 0;font-size:15.5px;line-height:1.5;font-weight:500;color:rgba(255,255,255,.95);max-width:470px;text-shadow:0 1px 14px rgba(15,45,95,.5)}
+.chain-switch{display:flex;gap:4px;background:rgba(10,37,64,.55);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px;margin-top:14px;pointer-events:auto;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.chain-switch button{border:0;background:transparent;color:rgba(255,255,255,.85);font:inherit;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;cursor:pointer;min-height:32px}
+.chain-switch button.active{background:#fff;color:#0a2540}
+.chain-switch button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.topbar .chain-switch{margin:0;flex:none}
+@media (max-width:900px){.topbar .chain-switch{display:none}}
+@media (min-width:901px){.hero .chain-switch{display:none}}
 .carousel-dots{display:none}
 
 /* ============ ENTRANCE — staggered keyframe sequence ============
@@ -551,6 +558,10 @@ body.light-mode .wallet-addr{color:#33506e}
     </button>
     <button class="navbtn" id="navNewTask" aria-label="New Task" title="New Task">+</button>
     <div class="spacer"></div>
+    <div class="chain-switch" role="group" aria-label="Chain: Pons or Montra">
+      <button type="button" data-chain="pons"><span class="dot" style="background:#8ab6ff"></span>Pons</button>
+      <button type="button" data-chain="montra" class="active"><span class="dot" style="background:#2ee6a8"></span>Montra</button>
+    </div>
     <div class="auth-area" id="authArea">
       <button class="btn-login" id="btnLogin">Log In</button>
       <button class="btn-signup" id="btnSignup">Sign Up</button>
@@ -590,7 +601,11 @@ body.light-mode .wallet-addr{color:#33506e}
       <header class="hero">
         <img class="hero-logo" src="/assets/logo.png" alt="Crumble logo" />
         <h1>Hello, my name is Crumble.</h1>
-        <p>Hold, send and swap on Robinhood, and ask for things in plain words. Crumble only spends inside limits you set.</p>
+        <p id="heroSub">Hold, send and swap on Montra, and ask for things in plain words. Crumble only spends inside limits you set.</p>
+        <div class="chain-switch" id="chainSwitch" role="group" aria-label="Chain: Pons or Montra">
+          <button type="button" data-chain="pons"><span class="dot" style="background:#8ab6ff"></span>Pons</button>
+          <button type="button" data-chain="montra" class="active"><span class="dot" style="background:#2ee6a8"></span>Montra</button>
+        </div>
       </header>
 
       <div class="win-track" id="winTrack">
@@ -601,14 +616,15 @@ body.light-mode .wallet-addr{color:#33506e}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8.5 7v10M13 4v16M17.5 8v8" /></svg>
               Terminal
             </span>
-            <span class="wsub">Pons · Robinhood Chain</span>
-            <span class="live-pill stale"><i></i>SNAPSHOT</span>
+            <span class="wsub" id="termWsub">Montra · Elysium</span>
+            <span class="live-pill stale" id="termLivePill"><i></i>LOADING</span>
             <span class="wagent">Crumble 1</span>
           </div>
-          <table class="ttable" aria-label="Pons coins on Robinhood Chain — snapshot">
+          <table class="ttable" aria-label="Montra tokens on Elysium — live">
             <thead><tr><th>coin</th><th>vol 1h</th><th>mc</th><th>1h %</th><th>dev</th><th style="text-align:right">call</th></tr></thead>
             <tbody id="deskTermBody"></tbody>
           </table>
+          <div class="term-msg" id="deskTermMsg" hidden></div>
           <div class="win-foot">
             <span class="spin" id="footSpin-terminal"></span>
             <span id="footText-terminal">Filtering today's coins</span>
@@ -645,11 +661,11 @@ body.light-mode .wallet-addr{color:#33506e}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16" /><path d="M7 15l4-5 3 3 5-7" /></svg>
               Chart
             </span>
-            <span class="wsub">KIPLO, 5 minutes</span>
+            <span class="wsub" id="chartPair">GBLOX / HYPE, 5 minutes</span>
             <span class="wagent">Crumble 3</span>
           </div>
           <div class="chartbox">
-            <svg viewBox="0 0 280 104" preserveAspectRatio="none" aria-label="KIPLO 5-minute price chart">
+            <svg id="chartSvg" viewBox="0 0 280 104" preserveAspectRatio="none" aria-label="GBLOX / HYPE 5-minute price chart">
               <defs>
                 <linearGradient id="lg" x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0" stop-color="#2ee6a8" /><stop offset=".45" stop-color="#8ab6ff" />
@@ -707,7 +723,7 @@ body.light-mode .wallet-addr{color:#33506e}
           </form>
         </div>
 
-        <p class="ai-note">Ask Crumble answers live with Gemini through <code>/api/ask</code>, using live Pons pool data as context. Setup on Vercel: add <code>GEMINI_API_KEY</code> as an Environment Variable in the project dashboard (Settings → Environment Variables), then redeploy — the key lives only in that variable, never in this page's code.</p>
+        <p class="ai-note" id="aiNote">Ask Crumble answers live with Gemini through <code>/api/ask</code>, using live Montra token data as context. Setup on Vercel: add <code>GEMINI_API_KEY</code> as an Environment Variable in the project dashboard (Settings → Environment Variables), then redeploy — the key lives only in that variable, never in this page's code.</p>
 
         <div class="result-card" id="resultCard" role="status">
           <div class="r-head">
@@ -973,6 +989,139 @@ function showToast(msg) {
 /* ================= state ================= */
 var rows = (SNAPSHOT && SNAPSHOT.rows) || [];
 var deskRows = rows.slice(0, 6);
+
+/* ================= chain mode (Pons / Montra) =================
+   One desk, two chains. Default Montra; the toggle in the hero
+   switches Terminal, Ask, Chart labels and Portfolio together, and
+   the choice is saved in localStorage ("crumble-chain"). Pons data
+   comes from the baked GeckoTerminal snapshot + the Robinhood RPC
+   (as before); Montra data comes live from /api/terminal,
+   /api/portfolio and /api/ask (mode=montra) — server-side Montra API,
+   so it works where the phone blocks client-side fetches to Montra. */
+var CHAIN_COPY = {
+  pons: {
+    hero: "Hold, send and swap on Robinhood, and ask for things in plain words. Crumble only spends inside limits you set.",
+    wsub: "Pons · Robinhood Chain",
+    pair: "KIPLO, 5 minutes",
+    pairAria: "KIPLO 5-minute price chart",
+    askNote: "Pons pool data",
+    askToast: "Which new Pons pool looks strongest right now?",
+    askDone: "Done — Gemini answered from live Pons pool data. The final call is always yours.",
+    askSrc: "Pons pools",
+    watchCoin: "KIPLO",
+    network: "Robinhood Chain",
+    walletSub: "Your Privy wallet on Robinhood Chain — balances, send, receive, and swap.",
+    portfolioSub: "Your own wallet on Robinhood Chain — live ETH balance and tokens, read straight from the chain.",
+    terminalSub: "Pons coins on Robinhood Chain — new pools and graduations, from the snapshot baked into this page."
+  },
+  montra: {
+    hero: "Hold, send and swap on Montra, and ask for things in plain words. Crumble only spends inside limits you set.",
+    wsub: "Montra · Elysium",
+    pair: "GBLOX / HYPE, 5 minutes",
+    pairAria: "GBLOX / HYPE 5-minute price chart",
+    askNote: "Montra token data",
+    askToast: "Which new Montra token looks strongest right now?",
+    askDone: "Done — Gemini answered from live Montra token data. The final call is always yours.",
+    askSrc: "Montra tokens",
+    watchCoin: "GBLOX",
+    network: "Elysium",
+    walletSub: "Your Privy wallet on Elysium — balances, send, receive, and swap.",
+    portfolioSub: "Your own wallet on Elysium — live HYPE balance and tokens, read straight from the chain.",
+    terminalSub: "Montra tokens on Elysium — new launches and trending, live from the Montra API."
+  }
+};
+var chainMode = "montra";
+try { var savedChain = localStorage.getItem("crumble-chain"); if (savedChain === "pons" || savedChain === "montra") chainMode = savedChain; } catch (e) {}
+var terminalState = { status: "loading", updatedAt: null, error: null }; // loading | ok | error
+var termTimer = null;
+function applyTerminalData(data) {
+  rows = (data && data.rows) || [];
+  deskRows = rows.slice(0, 6);
+  terminalState = { status: "ok", updatedAt: (data && data.updatedAt) || new Date().toISOString(), error: null };
+  var pill = $("termLivePill");
+  if (pill) { pill.classList.remove("stale"); pill.innerHTML = "<i></i>LIVE"; }
+  var msg = $("deskTermMsg");
+  if (msg) msg.hidden = true;
+  renderDeskTerminal(6);
+  if (view === "Terminal") {
+    var q = $("termSearch") ? $("termSearch").value : "";
+    renderView();
+    if (q && $("termSearch")) { $("termSearch").value = q; renderTermFull(); }
+  }
+  setFoot("terminal", feet.terminal.text, feet.terminal.done);
+}
+function loadTerminal() {
+  fetch("/api/terminal")
+    .then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw new Error(data && data.error ? data.error : ("/api/terminal returned HTTP " + res.status));
+        if (!data || !data.ok || !Array.isArray(data.rows)) throw new Error("The Terminal came back without rows.");
+        return data;
+      });
+    })
+    .then(applyTerminalData)
+    .catch(function (err) {
+      terminalState = { status: "error", updatedAt: terminalState.updatedAt, error: err && err.message ? err.message : String(err) };
+      var pill = $("termLivePill");
+      if (pill) { pill.classList.add("stale"); pill.innerHTML = "<i></i>OFFLINE"; }
+      var msg = $("deskTermMsg");
+      if (msg) {
+        msg.innerHTML = "Terminal couldn't load live Montra data — " + esc(terminalState.error) + ' <button type="button" data-term-retry>Retry</button>';
+        msg.hidden = false;
+        var rb = msg.querySelector("[data-term-retry]");
+        if (rb) rb.addEventListener("click", function () { msg.hidden = true; loadTerminal(); });
+      }
+      setFoot("terminal", feet.terminal.text, feet.terminal.done);
+    });
+}
+function loadSnapshotTerminal() {
+  rows = (SNAPSHOT && SNAPSHOT.rows) || [];
+  deskRows = rows.slice(0, 6);
+  terminalState = { status: "ok", updatedAt: null, error: null };
+  var pill = $("termLivePill");
+  if (pill) { pill.classList.add("stale"); pill.innerHTML = "<i></i>SNAPSHOT"; }
+  var msg = $("deskTermMsg");
+  if (msg) msg.hidden = true;
+  renderDeskTerminal(6);
+  if (view === "Terminal") renderView();
+  setFoot("terminal", feet.terminal.text, feet.terminal.done);
+}
+function applyChainMode(mode) {
+  chainMode = (mode === "pons") ? "pons" : "montra";
+  try { localStorage.setItem("crumble-chain", chainMode); } catch (e) {}
+  var c = CHAIN_COPY[chainMode];
+  Array.prototype.forEach.call(document.querySelectorAll(".chain-switch [data-chain]"), function (b) {
+    b.classList.toggle("active", b.getAttribute("data-chain") === chainMode);
+  });
+  var hs = $("heroSub"); if (hs) hs.textContent = c.hero;
+  var ws = $("termWsub"); if (ws) ws.textContent = c.wsub;
+  var cp = $("chartPair"); if (cp) cp.textContent = c.pair;
+  var cs = $("chartSvg"); if (cs) cs.setAttribute("aria-label", c.pairAria);
+  var an = $("aiNote");
+  if (an) an.innerHTML = 'Ask Crumble answers live with Gemini through <code>/api/ask</code>, using live ' + c.askNote + ' as context. Setup on Vercel: add <code>GEMINI_API_KEY</code> as an Environment Variable in the project dashboard (Settings → Environment Variables), then redeploy — the key lives only in that variable, never in this page\'s code.';
+  VIEW_META.Wallet.sub = c.walletSub;
+  VIEW_META.Portfolio.sub = c.portfolioSub;
+  VIEW_META.Terminal.sub = c.terminalSub;
+  RECIPES[2].prompt = "Watch " + c.watchCoin + " on the 5-minute chart and call me at the retest";
+  schedules[2].name = "Retest Watch — " + c.watchCoin;
+  portfolioState = { status: "idle", data: null, error: null };
+  if (chainMode === "montra") {
+    terminalState = { status: "loading", updatedAt: null, error: null };
+    var pill = $("termLivePill");
+    if (pill) { pill.classList.add("stale"); pill.innerHTML = "<i></i>LOADING"; }
+    loadTerminal();
+    if (!termTimer) termTimer = setInterval(function () { if (chainMode === "montra") loadTerminal(); }, 5 * 60 * 1000);
+  } else {
+    if (termTimer) { clearInterval(termTimer); termTimer = null; }
+    loadSnapshotTerminal();
+  }
+  if (view) renderView();
+}
+Array.prototype.forEach.call(document.querySelectorAll(".chain-switch [data-chain]"), function (b) {
+  b.addEventListener("click", function () { applyChainMode(b.getAttribute("data-chain")); });
+});
 var themeIdx = 0, pendingTheme = 0, locOpen = true;
 var light = false;
 var sideOpen = false, sideWidth = 260, sideActive = "New Task";
@@ -988,14 +1137,15 @@ var schedules = [
 
 /* ================= terminal tables ================= */
 function rowHtml(r, i, shownCalls) {
-  var cls = r.priceChangeH1 > 0 ? "up" : r.priceChangeH1 < 0 ? "down" : "";
+  var chg = (typeof r.priceChangeH1 === "number" && isFinite(r.priceChangeH1)) ? r.priceChangeH1 : null;
+  var cls = chg != null && chg > 0 ? "up" : chg != null && chg < 0 ? "down" : "";
   var show = shownCalls === null || i < shownCalls ? " show" : "";
   return '<tr' + (r.call === "PASS" ? ' class="faded"' : "") + '>' +
     '<td class="coin">' + esc(r.coin) + "</td>" +
     "<td>" + fmtCompact(r.vol1h) + "</td>" +
     "<td>" + fmtCompact(r.mc) + "</td>" +
-    '<td class="' + cls + '">' + fmtChange(r.priceChangeH1) + "</td>" +
-    "<td>—</td>" +
+    '<td class="' + cls + '">' + (chg == null ? "—" : fmtChange(chg)) + "</td>" +
+    "<td>" + (typeof r.dev === "number" && isFinite(r.dev) ? r.dev.toFixed(1) + "%" : "—") + "</td>" +
     '<td style="text-align:right"><span class="call ' + r.call.toLowerCase() + show + '">' + r.call + "</span></td></tr>";
 }
 function renderDeskTerminal(shownCalls) {
@@ -1138,18 +1288,21 @@ function walletViewHtml() {
     ? esc(session.identity)
     : "Embedded wallet by Privy — address appears here once your wallet is created at sign-in.";
   return '<div class="view-section">' +
-    '<div class="view-total"><b>$0.00</b><span>Total balance · Robinhood Chain</span></div>' +
+    '<div class="view-total"><b>$0.00</b><span>Total balance · ' + CHAIN_COPY[chainMode].network + '</span></div>' +
     '<div class="view-card"><h3>Connected wallet</h3>' +
     '<p class="wallet-addr">' + addr + "</p>" +
     '<div style="margin-top:10px">' +
     '<div class="kv"><span>Signed in as</span><b>' + esc(id) + "</b></div>" +
-    '<div class="kv"><span>Network</span><b>Robinhood Chain</b></div>' +
+    '<div class="kv"><span>Network</span><b>' + CHAIN_COPY[chainMode].network + '</b></div>' +
     '<div class="kv"><span>Provider</span><b>Privy</b></div>' +
     '<div class="kv"><span>Spending limit</span><b>Set by you in each task</b></div>' +
     "</div></div>" +
     '<div class="view-card"><h3>Balances</h3>' +
-    '<div class="view-row"><span class="coin-badge">ETH</span><div class="grow"><b>Ethereum</b><span>Gas on Robinhood Chain</span></div><div class="amt"><b>0.0000</b><span class="up">$0.00</span></div></div>' +
-    '<div class="view-row"><span class="coin-badge">KIP</span><div class="grow"><b>KIPLO</b><span>Watched by Crumble 3</span></div><div class="amt"><b>0</b><span>$0.00</span></div></div>' +
+    (chainMode === "montra"
+      ? '<div class="view-row"><span class="coin-badge">HYPE</span><div class="grow"><b>HYPE</b><span>Native coin · gas on Elysium</span></div><div class="amt"><b>0.0000</b><span class="up">$0.00</span></div></div>' +
+        '<div class="view-row"><span class="coin-badge">GBL</span><div class="grow"><b>GBLOX</b><span>Watched by Crumble 3</span></div><div class="amt"><b>0</b><span>$0.00</span></div></div>'
+      : '<div class="view-row"><span class="coin-badge">ETH</span><div class="grow"><b>Ethereum</b><span>Gas on Robinhood Chain</span></div><div class="amt"><b>0.0000</b><span class="up">$0.00</span></div></div>' +
+        '<div class="view-row"><span class="coin-badge">KIP</span><div class="grow"><b>KIPLO</b><span>Watched by Crumble 3</span></div><div class="amt"><b>0</b><span>$0.00</span></div></div>') +
     "</div>" +
     '<div class="view-actions">' +
     '<button type="button" class="primary" data-wallet-msg="send">Send</button>' +
@@ -1161,7 +1314,11 @@ function walletViewHtml() {
     "</div>";
 }
 function wireWallet() {
-  var msgs = {
+  var msgs = chainMode === "montra" ? {
+    send: "Send: tell Crumble in the command bar, e.g. “Send 0.01 HYPE to …”. Crumble prepares it and asks you to confirm before anything moves.",
+    receive: "Receive: share your wallet identity shown above — send only Elysium assets to it, and double-check the network before sending.",
+    swap: "Swap: ask in plain words in the command bar, e.g. “Swap HYPE for GBLOX”. Crumble shows the quote first and only swaps inside the limit you set."
+  } : {
     send: "Send: tell Crumble in the command bar, e.g. “Send 0.01 ETH to …”. Crumble prepares it and asks you to confirm before anything moves.",
     receive: "Receive: share your wallet identity shown above — send only Robinhood Chain assets to it, and double-check the network before sending.",
     swap: "Swap: ask in plain words in the command bar, e.g. “Swap ETH for KIPLO”. Crumble shows the quote first and only swaps inside the limit you set."
@@ -1177,17 +1334,34 @@ function wireWallet() {
 
 function terminalViewHtml() {
   var head = '<thead><tr><th>coin</th><th>vol 1h</th><th>mc</th><th>1h %</th><th>dev</th><th style="text-align:right">call</th></tr></thead>';
+  var stateLine;
+  if (chainMode === "montra") {
+    if (terminalState.status === "ok" && terminalState.updatedAt) {
+      stateLine = '<span class="live-pill"><i></i>LIVE</span>' +
+        '<span style="color:#9db9d2;font-size:12.5px">Updated ' + fmtTime(terminalState.updatedAt) + " · refreshes every 5 minutes</span>";
+    } else if (terminalState.status === "error") {
+      stateLine = '<span class="live-pill stale"><i></i>OFFLINE</span>' +
+        '<span style="color:#9db9d2;font-size:12.5px">' + esc(terminalState.error || "Live data didn't load.") + "</span>" +
+        '<button type="button" id="termRetryBtn" style="border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;border:1px solid rgba(255,255,255,.3);background:#fff;color:#0a2540">Retry</button>';
+    } else {
+      stateLine = '<span class="live-pill stale"><i></i>LOADING</span>' +
+        '<span style="color:#9db9d2;font-size:12.5px">Fetching live Montra data…</span>';
+    }
+  } else {
+    stateLine = '<span class="live-pill stale"><i></i>SNAPSHOT</span>' +
+      '<span style="color:#9db9d2;font-size:12.5px">Taken ' + SNAPSHOT_TAKEN_LABEL + " · " + SNAPSHOT_TAKEN_TIME + "</span>";
+  }
+  var note = chainMode === "montra"
+    ? "New launches and trending tokens on Montra (Elysium), fetched live from the Montra public API through the /api/terminal server function when this page loads and every 5 minutes after. The dev column shows the creator’s share of the supply when the Montra API reports it, otherwise “—”. Calls come from a simple rule on 1-hour volume and 1-hour price movement: BUY needs $100K+ volume and +5% or more, WATCH needs $25K+ volume or a +10% move."
+    : "New pools from Pons (pons-v2) and Pons graduations on Uniswap v4, Robinhood Chain — fetched once from GeckoTerminal when this static page was built (" + SNAPSHOT_TAKEN_LABEL + ") and baked in as a snapshot; it does not refresh itself. The dev column shows “—”: this source doesn't publish dev holdings. Calls come from a simple rule on 1-hour volume and 1-hour price movement: BUY needs $100K+ volume and +5% or more, WATCH needs $25K+ volume or a +10% move.";
   return '<div class="view-section">' +
-    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">' +
-    '<span class="live-pill stale"><i></i>SNAPSHOT</span>' +
-    '<span style="color:#9db9d2;font-size:12.5px">Taken ' + SNAPSHOT_TAKEN_LABEL + " · " + SNAPSHOT_TAKEN_TIME + "</span>" +
-    "</div>" +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">' + stateLine + "</div>" +
     '<input class="view-search" id="termSearch" type="search" placeholder="Filter coins — try a name or BUY" aria-label="Filter terminal coins" autocomplete="off" />' +
     '<div class="view-card" style="padding:6px 0 10px;overflow:hidden">' +
-    '<table class="ttable full" aria-label="Terminal — Pons coins on Robinhood Chain (snapshot)">' + head + '<tbody id="termFullBody"></tbody></table>' +
+    '<table class="ttable full" aria-label="Terminal — ' + (chainMode === "montra" ? "Montra tokens on Elysium (live)" : "Pons coins on Robinhood Chain (snapshot)") + '">' + head + '<tbody id="termFullBody"></tbody></table>' +
     '<p class="view-note" id="termNoMatch" style="padding:0 16px" hidden>No coins match that filter.</p>' +
     "</div>" +
-    '<p class="view-note">New pools from Pons (pons-v2) and Pons graduations on Uniswap v4, Robinhood Chain — fetched once from GeckoTerminal when this static page was built (' + SNAPSHOT_TAKEN_LABEL + ') and baked in as a snapshot; it does not refresh itself. The dev column shows “—”: this source doesn\'t publish dev holdings. Calls come from a simple rule on 1-hour volume and 1-hour price movement: BUY needs $100K+ volume and +5% or more, WATCH needs $25K+ volume or a +10% move.</p>' +
+    '<p class="view-note">' + note + "</p>" +
     "</div>";
 }
 function renderTermFull() {
@@ -1199,7 +1373,12 @@ function renderTermFull() {
   $("termFullBody").innerHTML = filtered.map(function (r, i) { return rowHtml(r, i, null); }).join("");
   $("termNoMatch").hidden = filtered.length > 0;
 }
-function wireTerminal() { $("termSearch").addEventListener("input", renderTermFull); renderTermFull(); }
+function wireTerminal() {
+  $("termSearch").addEventListener("input", renderTermFull);
+  var rb = $("termRetryBtn");
+  if (rb) rb.addEventListener("click", function () { loadTerminal(); });
+  renderTermFull();
+}
 
 function recipesViewHtml() {
   return '<div class="view-section">' + RECIPES.map(function (r, i) {
@@ -1266,7 +1445,7 @@ function wireExtension() {
 function docsViewHtml() {
   return '<div class="view-section">' +
     '<div class="view-card"><h3>Tasks</h3><p>Ask in plain words from the desk\'s command bar. Pick how many agents run with the stepper — Terminal filters, Browser checks the dev, Chart watches the price.</p></div>' +
-    '<div class="view-card"><h3>Ask Crumble — live AI</h3><p>Questions in the command bar are answered for real by Gemini (model gemini-3.5-flash-lite) through the /api/ask Vercel serverless function, with live Pons pool data from GeckoTerminal as context — every question gets its own answer. Setup: add GEMINI_API_KEY as an Environment Variable in the Vercel dashboard (Project → Settings → Environment Variables) and redeploy. The function reads the key from that variable; it is never written into the page code. If the function is missing, the key is not set, or Gemini is unreachable, the desk shows an honest error instead of an answer.</p></div>' +
+    '<div class="view-card"><h3>Ask Crumble — live AI</h3><p>Questions in the command bar are answered for real by Gemini (model gemini-3.5-flash-lite) through the /api/ask Vercel serverless function, with live " + (chainMode === "montra" ? "Montra token data from the Montra public API" : "Pons pool data from GeckoTerminal") + " as context — every question gets its own answer. Setup: add GEMINI_API_KEY as an Environment Variable in the Vercel dashboard (Project → Settings → Environment Variables) and redeploy. The function reads the key from that variable; it is never written into the page code. If the function is missing, the key is not set, or Gemini is unreachable, the desk shows an honest error instead of an answer.</p></div>' +
     '<div class="view-card"><h3>Wallets &amp; limits</h3><p>Sign in with Privy (email code, GitHub, Google, or a wallet). Crumble only spends inside limits you set, and every send or swap asks you to confirm first.</p></div>' +
     '<div class="view-card"><h3>Recipes &amp; schedules</h3><p>Recipes are saved task templates you can run in one tap. Schedules run them on a clock — pause one any time from the Schedules menu.</p></div>' +
     '<div class="view-card"><h3>More from Crumble</h3><p>Updates and announcements are posted on X at <a href="https://x.com/usecrumblelive" target="_blank" rel="noopener" style="color:#7cc4ff">@usecrumblelive</a> — use the X link at the bottom of the sidebar.</p></div>' +
@@ -1329,7 +1508,7 @@ function portfolioViewHtml() {
     return '<div class="view-section">' +
       '<div class="view-card" style="text-align:center;padding:28px 20px">' +
       "<h3>Your portfolio is empty</h3>" +
-      '<p style="max-width:420px;margin:8px auto 0">Nothing is tracked here until you sign in. Sign in with Privy and this page shows your own wallet on Robinhood Chain — its live ETH balance and the tokens it holds.</p>' +
+      '<p style="max-width:420px;margin:8px auto 0">Nothing is tracked here until you sign in. Sign in with Privy and this page shows your own wallet on ' + (chainMode === "montra" ? "Elysium — its live HYPE balance" : "Robinhood Chain — its live ETH balance") + ' and the tokens it holds.</p>' +
       '<div class="view-actions" style="justify-content:center"><button type="button" class="primary" id="pfSignIn">Sign in with Privy</button></div>' +
       "</div></div>";
   }
@@ -1338,14 +1517,14 @@ function portfolioViewHtml() {
     '<div class="view-card"><h3>Connected wallet</h3><div style="margin-top:10px">' +
     '<div class="kv"><span>Signed in as</span><b>' + esc(session.identity) + "</b></div>" +
     '<div class="kv"><span>Wallet</span><b>' + (wa ? '<span title="' + esc(wa) + '">' + esc(shortAddress(wa)) + "</span>" : "No wallet linked yet") + "</b></div>" +
-    '<div class="kv"><span>Network</span><b>Robinhood Chain</b></div>' +
+    '<div class="kv"><span>Network</span><b>' + CHAIN_COPY[chainMode].network + '</b></div>' +
     "</div></div>";
   if (!wa) {
     return head +
       '<div class="view-card"><h3>No assets yet</h3><p>This account has no wallet address yet, so there is nothing to show. Once a Privy wallet is created for your account — or you sign in with a wallet — your live portfolio appears here.</p></div></div>';
   }
   if (portfolioState.status === "loading" || portfolioState.status === "idle") {
-    return head + '<div class="view-card"><p>Loading your portfolio from Robinhood Chain…</p></div></div>';
+    return head + '<div class="view-card"><p>Loading your portfolio from ' + (chainMode === "montra" ? "Elysium" : "Robinhood Chain") + '…</p></div></div>';
   }
   if (portfolioState.status === "error") {
     return head +
@@ -1353,27 +1532,31 @@ function portfolioViewHtml() {
       '<div class="view-actions"><button type="button" class="primary" id="pfRetry">Retry</button></div></div></div>';
   }
   var p = portfolioState.data;
-  var hasAssets = p.ethBalance !== "0" || p.tokens.length > 0;
+  var toks = p.tokens || [];
+  var hasAssets = chainMode === "montra" ? (p.hypeBalance !== "0" || toks.length > 0) : (p.ethBalance !== "0" || toks.length > 0);
+  var nat = chainMode === "montra"
+    ? { bal: p.hypeBalance, usd: p.hypeUsdValue, sym: "HYPE", name: "HYPE", gas: "Native coin · gas on Elysium", net: "Elysium" }
+    : { bal: p.ethBalance, usd: p.ethUsdValue, sym: "ETH", name: "Ethereum", gas: "Native coin · gas on Robinhood Chain", net: "Robinhood Chain" };
   var out = head;
   out += '<div class="view-total">' + (p.totalUsd != null
-    ? "<b>" + fmtUsd(p.totalUsd) + "</b><span>Total value · Robinhood Chain</span>"
-    : "<b>" + esc(p.ethBalance) + " ETH</b><span>Native balance · Robinhood Chain</span>") + "</div>";
+    ? "<b>" + fmtUsd(p.totalUsd) + "</b><span>Total value · " + nat.net + "</span>"
+    : "<b>" + esc(nat.bal) + " " + nat.sym + "</b><span>Native balance · " + nat.net + "</span>") + "</div>";
   out += '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
     '<span style="color:#9db9d2;font-size:12.5px">' + (p.updatedAt ? "Updated " + fmtTime(p.updatedAt) : "") + "</span>" +
     '<button type="button" class="icon-btn" id="pfRefresh" style="width:32px;height:32px;font-size:14px;margin-left:auto" aria-label="Refresh portfolio">↻</button></div>';
   if (hasAssets) {
     out += '<div class="view-card"><h3>Holdings</h3>';
-    if (p.ethBalance !== "0") {
-      out += '<div class="view-row"><span class="coin-badge">ETH</span><div class="grow"><b>Ethereum</b><span>Native coin · gas on Robinhood Chain</span></div><div class="amt"><b>' + esc(p.ethBalance) + "</b><span>" + (p.ethUsdValue != null ? fmtUsd(p.ethUsdValue) : "") + "</span></div></div>";
+    if (nat.bal !== "0") {
+      out += '<div class="view-row"><span class="coin-badge">' + nat.sym.slice(0, 4) + '</span><div class="grow"><b>' + nat.name + '</b><span>' + nat.gas + '</span></div><div class="amt"><b>' + esc(nat.bal) + "</b><span>" + (nat.usd != null ? fmtUsd(nat.usd) : "") + "</span></div></div>";
     }
-    p.tokens.forEach(function (t) {
+    toks.forEach(function (t) {
       out += '<div class="view-row"><span class="coin-badge">' + esc((t.symbol || "?").slice(0, 4).toUpperCase()) + '</span><div class="grow"><b>' + esc(t.name) + '</b><span title="' + esc(t.address) + '">' + esc(t.symbol) + " · " + esc(shortAddress(t.address)) + '</span></div><div class="amt"><b>' + esc(t.balance) + "</b><span>" + (t.usdValue != null ? fmtUsd(t.usdValue) : "") + "</span></div></div>";
     });
     out += "</div>";
   } else {
-    out += '<div class="view-card" style="text-align:center;padding:24px 20px"><h3>No assets yet</h3><p style="max-width:420px;margin:8px auto 0">This wallet holds no ETH and none of the tokens trading on Pons right now. Send some ETH on Robinhood Chain to this wallet and it will show up here.</p></div>';
+    out += '<div class="view-card" style="text-align:center;padding:24px 20px"><h3>No assets yet</h3><p style="max-width:420px;margin:8px auto 0">' + (chainMode === "montra" ? "This wallet holds no HYPE and none of the tokens trading on Montra right now. Send some HYPE on Elysium to this wallet and it will show up here." : "This wallet holds no ETH and none of the tokens trading on Pons right now. Send some ETH on Robinhood Chain to this wallet and it will show up here.") + "</p></div>";
   }
-  out += '<p class="view-note">Read live from the Robinhood Chain RPC when you open this page. Token balances are checked against the tokens in the snapshot\'s Pons and Robinhood Chain pools; USD values use the snapshot\'s GeckoTerminal pool prices (' + SNAPSHOT_TAKEN_LABEL + ').</p>';
+  out += '<p class="view-note">' + (chainMode === "montra" ? "Read live from Elysium when you open this page, through the /api/portfolio server function (Elysium RPC + Montra public API). Token prices come from the Montra API at read time." : "Read live from the Robinhood Chain RPC when you open this page. Token balances are checked against the tokens in the snapshot's Pons and Robinhood Chain pools; USD values use the snapshot's GeckoTerminal pool prices (" + SNAPSHOT_TAKEN_LABEL + ").") + "</p>";
   return out + "</div>";
 }
 function wirePortfolio() {
@@ -1450,6 +1633,27 @@ function loadPortfolio(rerender) {
   if (!address) return;
   portfolioState = { status: "loading", data: null, error: null };
   if (rerender && view === "Portfolio") renderView();
+  if (chainMode === "montra") {
+    fetch("/api/portfolio?address=" + encodeURIComponent(address))
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+          if (!res.ok) throw new Error(data && data.error ? data.error : ("/api/portfolio returned HTTP " + res.status));
+          if (!data || !data.ok) throw new Error(data && data.error ? data.error : "/api/portfolio replied without data.");
+          return data;
+        });
+      })
+      .then(function (data) {
+        portfolioState = { status: "ok", error: null, data: data };
+        if (view === "Portfolio") renderView();
+      })
+      .catch(function (err) {
+        portfolioState = { status: "error", data: null, error: "Couldn't read this wallet on Elysium (" + (err && err.message ? err.message : String(err)) + ")." };
+        if (view === "Portfolio") renderView();
+      });
+    return;
+  }
   var candidates = new Map();
   var snapCand = (SNAPSHOT && SNAPSHOT.candidates) || {};
   Object.keys(snapCand).forEach(function (k) { candidates.set(k, snapCand[k]); });
@@ -1720,7 +1924,11 @@ var feet = {
 function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
 function setFoot(id, text, done) {
   feet[id] = { text: text, done: done };
-  var extra = id === "terminal" ? " · Snapshot " + SNAPSHOT_TAKEN_TIME : "";
+  var extra = "";
+  if (id === "terminal") {
+    if (chainMode === "montra" && terminalState.updatedAt) extra = " · Live " + fmtTime(terminalState.updatedAt);
+    else if (chainMode === "pons") extra = " · Snapshot " + SNAPSHOT_TAKEN_TIME;
+  }
   $("footText-" + id).textContent = text + extra;
   $("footSpin-" + id).classList.toggle("idle", done);
 }
@@ -1753,7 +1961,7 @@ function showAskAnswer(data) {
   pill.textContent = label;
   pill.className = "pill " + (verdict === "BUY" ? "buy" : verdict === "PASS" ? "pass" : verdict === "WATCH" ? "watch" : "src");
   $("resultTitle").textContent = data.title || "Crumble's answer";
-  $("resultSrc").textContent = "Live · Gemini" + (data.poolsLive ? " · Pons pools" : "");
+  $("resultSrc").textContent = "Live · Gemini" + (data.poolsLive ? " · " + CHAIN_COPY[(data.mode === "pons" || data.mode === "montra") ? data.mode : chainMode].askSrc : "");
   $("resultBody").textContent = data.answer || "";
   $("resultActions").hidden = true;
   $("askErrorCard").classList.remove("show");
@@ -1768,7 +1976,7 @@ function askCrumbleApi(q) {
   return fetch("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question: q, agents: count })
+    body: JSON.stringify({ question: q, agents: count, mode: chainMode })
   }).then(function (res) {
     return res.text().then(function (txt) {
       var data = null;
@@ -1787,7 +1995,7 @@ function runCrumble(promptText) {
   if (running) return;
   var q = (promptText != null ? promptText : $("askInput").value).trim();
   if (!q) {
-    showToast("Type a question first — e.g. “Which new Pons pool looks strongest right now?”");
+    showToast("Type a question first — e.g. “" + CHAIN_COPY[chainMode].askToast + "”");
     $("askInput").focus();
     return;
   }
@@ -1824,7 +2032,7 @@ function runCrumble(promptText) {
     running = false;
     if (r[1].ok) {
       showAskAnswer(r[1].data);
-      $("runStatus").textContent = "Done — Gemini answered from live Pons pool data. The final call is always yours.";
+      $("runStatus").textContent = CHAIN_COPY[chainMode].askDone;
     } else {
       var err = r[1].error;
       showAskError("The live AI didn't come back: " + (err && err.message ? err.message : String(err)));
@@ -2045,6 +2253,10 @@ document.addEventListener("keydown", function (e) {
     if (document.visibilityState === "visible") start();
   }, 12000);
 })();
+
+/* Chain toggle: default Montra (or the saved choice) — the toggle in
+   the hero switches Terminal, Ask, Chart labels and Portfolio. */
+applyChainMode(chainMode);
 </script>
 </body>
 </html>
