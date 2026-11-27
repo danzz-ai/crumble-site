@@ -590,7 +590,7 @@ body.light-mode .wallet-addr{color:#33506e}
       <header class="hero">
         <img class="hero-logo" src="assets/logo.png" alt="Crumble logo" />
         <h1>Hello, my name is Crumble.</h1>
-        <p>Hold, send and swap on Robinhood, and ask for things in plain words. Crumble only spends inside limits you set.</p>
+        <p>Hold, send and swap on Montra, and ask for things in plain words. Crumble only spends inside limits you set.</p>
       </header>
 
       <div class="win-track" id="winTrack">
@@ -645,11 +645,11 @@ body.light-mode .wallet-addr{color:#33506e}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16" /><path d="M7 15l4-5 3 3 5-7" /></svg>
               Chart
             </span>
-            <span class="wsub">KIPLO, 5 minutes</span>
+            <span class="wsub">GBLOX / HYPE, 5 minutes</span>
             <span class="wagent">Crumble 3</span>
           </div>
           <div class="chartbox">
-            <svg viewBox="0 0 280 104" preserveAspectRatio="none" aria-label="KIPLO 5-minute price chart">
+            <svg viewBox="0 0 280 104" preserveAspectRatio="none" aria-label="GBLOX / HYPE 5-minute price chart">
               <defs>
                 <linearGradient id="lg" x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0" stop-color="#2ee6a8" /><stop offset=".45" stop-color="#8ab6ff" />
@@ -920,7 +920,7 @@ var VIEW_META = {
 var RECIPES = [
   { title: "Graduated Coin Sniper", text: "Filter today's graduated coins, check each dev's wallet, and surface only the ones that pass every check.", prompt: "Find a coin that graduated today, check its dev, watch its chart" },
   { title: "Dev Wallet Deep Check", text: "Open a dev's wallet: does he still hold, were there bundled buys at launch, are the early buyers still in?", prompt: "Check the dev wallet of the top graduated coin today" },
-  { title: "Retest Watcher", text: "Watch a coin's 5-minute chart and call you when it retests a level instead of chasing the first spike.", prompt: "Watch KIPLO on the 5-minute chart and call me at the retest" },
+  { title: "Retest Watcher", text: "Watch a coin's 5-minute chart and call you when it retests a level instead of chasing the first spike.", prompt: "Watch GBLOX on the 5-minute chart and call me at the retest" },
   { title: "Daily Desk Brief", text: "A short morning summary: what graduated, what your agents flagged, and what is worth a second look.", prompt: "Give me today's desk brief: graduations, flags, and coins worth a second look" }
 ];
 var SLOT_SPOTS = [
@@ -982,7 +982,7 @@ var count = 3, walletIdx = 0;
 var schedules = [
   { name: "Daily Desk Brief", when: "Every day · 08:00 WIB", paused: false },
   { name: "Graduation Scan", when: "Every hour · on the hour", paused: false },
-  { name: "Retest Watch — KIPLO", when: "5-minute chart · until the retest hits", paused: false },
+  { name: "Retest Watch — GBLOX", when: "5-minute chart · until the retest hits", paused: false },
   { name: "Weekly Portfolio Review", when: "Sundays · 19:00 WIB", paused: true }
 ];
 
