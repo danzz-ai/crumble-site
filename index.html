@@ -590,26 +590,25 @@ body.light-mode .wallet-addr{color:#33506e}
       <header class="hero">
         <img class="hero-logo" src="assets/logo.png" alt="Crumble logo" />
         <h1>Hello, my name is Crumble.</h1>
-        <p>Hold, send and swap on Montra, and ask for things in plain words. Crumble only spends inside limits you set.</p>
+        <p>Hold, send and swap on Robinhood, and ask for things in plain words. Crumble only spends inside limits you set.</p>
       </header>
 
       <div class="win-track" id="winTrack">
-        <!-- TERMINAL — live from /api/terminal -->
+        <!-- TERMINAL — build-time snapshot -->
         <article class="win" id="win-terminal">
           <div class="win-head">
             <span class="wtitle">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8.5 7v10M13 4v16M17.5 8v8" /></svg>
               Terminal
             </span>
-            <span class="wsub">Montra · Elysium</span>
-            <span class="live-pill stale" id="termLivePill"><i></i>LOADING</span>
+            <span class="wsub">Pons · Robinhood Chain</span>
+            <span class="live-pill stale"><i></i>SNAPSHOT</span>
             <span class="wagent">Crumble 1</span>
           </div>
-          <table class="ttable" aria-label="Montra tokens on Elysium — live">
+          <table class="ttable" aria-label="Pons coins on Robinhood Chain — snapshot">
             <thead><tr><th>coin</th><th>vol 1h</th><th>mc</th><th>1h %</th><th>dev</th><th style="text-align:right">call</th></tr></thead>
             <tbody id="deskTermBody"></tbody>
           </table>
-          <div class="term-msg" id="deskTermMsg" hidden></div>
           <div class="win-foot">
             <span class="spin" id="footSpin-terminal"></span>
             <span id="footText-terminal">Filtering today's coins</span>
@@ -646,11 +645,11 @@ body.light-mode .wallet-addr{color:#33506e}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16" /><path d="M7 15l4-5 3 3 5-7" /></svg>
               Chart
             </span>
-            <span class="wsub">GBLOX / HYPE, 5 minutes</span>
+            <span class="wsub">KIPLO, 5 minutes</span>
             <span class="wagent">Crumble 3</span>
           </div>
           <div class="chartbox">
-            <svg viewBox="0 0 280 104" preserveAspectRatio="none" aria-label="GBLOX / HYPE 5-minute price chart">
+            <svg viewBox="0 0 280 104" preserveAspectRatio="none" aria-label="KIPLO 5-minute price chart">
               <defs>
                 <linearGradient id="lg" x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0" stop-color="#2ee6a8" /><stop offset=".45" stop-color="#8ab6ff" />
@@ -708,7 +707,7 @@ body.light-mode .wallet-addr{color:#33506e}
           </form>
         </div>
 
-        <p class="ai-note">Ask Crumble answers live with Gemini through <code>/api/ask</code>, using live Montra token data as context. Setup on Vercel: add <code>GEMINI_API_KEY</code> as an Environment Variable in the project dashboard (Settings → Environment Variables), then redeploy — the key lives only in that variable, never in this page's code.</p>
+        <p class="ai-note">Ask Crumble answers live with Gemini through <code>/api/ask</code>, using live Pons pool data as context. Setup on Vercel: add <code>GEMINI_API_KEY</code> as an Environment Variable in the project dashboard (Settings → Environment Variables), then redeploy — the key lives only in that variable, never in this page's code.</p>
 
         <div class="result-card" id="resultCard" role="status">
           <div class="r-head">
@@ -886,59 +885,13 @@ body.light-mode .wallet-addr{color:#33506e}
 <script>
 "use strict";
 /* ================= baked-in data ================= */
-/* ================= terminal (live, server-side) =================
-   The Terminal reads Montra tokens on Elysium through the /api/terminal
-   Vercel serverless function (Montra public API, no key) — the page never
-   talks to the Montra API directly, so the feed works where client-side
-   fetches to that host are blocked. Fresh on load, refreshed every
-   5 minutes. */
-var rows = [];
-var deskRows = [];
-var terminalState = { status: "loading", updatedAt: null, error: null }; // loading | ok | error
-function applyTerminalData(data) {
-  rows = (data && data.rows) || [];
-  deskRows = rows.slice(0, 6);
-  terminalState = { status: "ok", updatedAt: (data && data.updatedAt) || new Date().toISOString(), error: null };
-  var pill = $("termLivePill");
-  if (pill) { pill.classList.remove("stale"); pill.innerHTML = "<i></i>LIVE"; }
-  var msg = $("deskTermMsg");
-  if (msg) msg.hidden = true;
-  renderDeskTerminal(6);
-  if (view === "Terminal") {
-    var q = $("termSearch") ? $("termSearch").value : "";
-    renderView();
-    if (q && $("termSearch")) { $("termSearch").value = q; renderTermFull(); }
-  }
-  setFoot("terminal", feet.terminal.text, feet.terminal.done);
-}
-function loadTerminal() {
-  fetch("/api/terminal")
-    .then(function (res) {
-      return res.text().then(function (txt) {
-        var data = null;
-        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
-        if (!res.ok) throw new Error(data && data.error ? data.error : ("/api/terminal returned HTTP " + res.status));
-        if (!data || !data.ok || !Array.isArray(data.rows)) throw new Error("The Terminal came back without rows.");
-        return data;
-      });
-    })
-    .then(applyTerminalData)
-    .catch(function (err) {
-      terminalState = { status: "error", updatedAt: terminalState.updatedAt, error: err && err.message ? err.message : String(err) };
-      var pill = $("termLivePill");
-      if (pill) { pill.classList.add("stale"); pill.innerHTML = "<i></i>OFFLINE"; }
-      var msg = $("deskTermMsg");
-      if (msg) {
-        msg.innerHTML = "Terminal couldn't load live Montra data — " + esc(terminalState.error) + ' <button type="button" data-term-retry>Retry</button>';
-        msg.hidden = false;
-        var rb = msg.querySelector("[data-term-retry]");
-        if (rb) rb.addEventListener("click", function () { msg.hidden = true; loadTerminal(); });
-      }
-      setFoot("terminal", feet.terminal.text, feet.terminal.done);
-    });
-}
-loadTerminal();
-setInterval(loadTerminal, 5 * 60 * 1000);
+/* Terminal snapshot: fetched ONCE at build time from GeckoTerminal
+   (https://api.geckoterminal.com/api/v2/networks/robinhood/new_pools +
+   trending_pools), filtered to Pons pools (pons-v2) and Pons graduations
+   on Uniswap v4, sorted by 1h volume. This static page never refetches. */
+var SNAPSHOT = {"takenAt":"2026-11-19T09:05:33Z","rows":[{"coin":"MOW","poolName":"MOW / WETH","dex":"uniswap-v4-robinhood","vol1h":538164.214010989,"mc":195682922.2,"priceChangeH1":1.998,"call":"WATCH","poolAddress":"0x5291cfd042d8a771a510534ee31090bc4f4dc72724871e8f321aecfd12332a9a","createdAt":"2026-10-02T15:57:10Z"},{"coin":"DCTY","poolName":"DCTY / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":43302.3093926633,"mc":133151.4129,"priceChangeH1":438.795,"call":"WATCH","poolAddress":"0xf2327221406f924875b4ae9c96e1f92f4c4acf3b7f4a6b4e49ebb05b91aa8f2c","createdAt":"2026-11-19T08:48:10Z"},{"coin":"DCTY","poolName":"DCTY / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":35388.3602995467,"mc":108224.7826,"priceChangeH1":316.499,"call":"WATCH","poolAddress":"0xa31d75bfe01856daa117c837f6168c8d10b0f4ad66ef4ade0b83d86c2574547e","createdAt":"2026-11-19T08:38:15Z"},{"coin":"DCTY","poolName":"DCTY / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":32617.6301673771,"mc":103530.3779,"priceChangeH1":318.856,"call":"WATCH","poolAddress":"0x808c15a827f7747a05eaac006347ee2a7dea23fc71d365863c7d3ee72f7cebce","createdAt":"2026-11-19T08:58:14Z"},{"coin":"Rings","poolName":"Rings / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":26727.1033904429,"mc":116659.945,"priceChangeH1":183.346,"call":"WATCH","poolAddress":"0x6426bec74a6da1c9f82434497f8e90bfd3ddbbe6b4438052f7ebdac495728450","createdAt":"2026-11-19T08:48:36Z"},{"coin":"BAGENT","poolName":"BAGENT / WETH","dex":"uniswap-v4-robinhood","vol1h":22718.8327057597,"mc":49903.9721,"priceChangeH1":816.265,"call":"WATCH","poolAddress":"0xeb55cfb6122bd0710a561c7dc9dbcd4cb1c0745ddc1b98cf778dadf8e8ba8fd0","createdAt":"2026-11-19T08:55:53Z"},{"coin":"DacityCoin","poolName":"DacityCoin / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":21407.5854038759,"mc":93667.6321,"priceChangeH1":123.673,"call":"WATCH","poolAddress":"0x67bf3170f880fbf3b88641c375152e204c281daef3b23c8372c7875fd3e1ab02","createdAt":"2026-11-19T08:41:13Z"},{"coin":"Boomer","poolName":"Boomer / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":20273.6546241984,"mc":94012.81981,"priceChangeH1":128.286,"call":"WATCH","poolAddress":"0x1203fa77d297df66a88e56aaf66b55b0140aa6100a5e3615960955ba4dc2b31e","createdAt":"2026-11-19T08:58:33Z"},{"coin":"CENTRIA","poolName":"CENTRIA / WETH","dex":"pons-v2","vol1h":18988.1752523157,"mc":15481.66503,"priceChangeH1":395.665,"call":"WATCH","poolAddress":"0xd35f66f4b6f6e509f91ed46f49178c29dfc7193c","createdAt":"2026-11-19T08:45:44Z"},{"coin":"DacityCoin","poolName":"DacityCoin / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":9398.2584605605,"mc":66950.69749,"priceChangeH1":59.118,"call":"WATCH","poolAddress":"0x408e07274bac882d7766dac39d75942c94d7497f52bcabb4f0e7498393308dff","createdAt":"2026-11-19T08:38:29Z"},{"coin":"PONS","poolName":"PONS / USDG 0.3%","dex":"uniswap-v4-robinhood","vol1h":8568.1030666845,"mc":80592643.48183,"priceChangeH1":-0.151,"call":"PASS","poolAddress":"0x4be9657ec9002e528f4f17a5c43edc525a07f888f7b180c2afbf75e096c4f38a","createdAt":"2026-07-18T01:42:13Z"},{"coin":"VATE","poolName":"VATE / WETH","dex":"pons-v2","vol1h":4083.2626188451,"mc":3914.544229,"priceChangeH1":23.392,"call":"WATCH","poolAddress":"0xb09c716837f3b946756d60a3b436ab28dc93faa2","createdAt":"2026-11-19T09:01:00Z"},{"coin":"PRIORS","poolName":"PRIORS / USDG 1%","dex":"uniswap-v4-robinhood","vol1h":3797.1677621084,"mc":5765664.67298144,"priceChangeH1":-1.77,"call":"PASS","poolAddress":"0x9be7ab27227e115085b0949a819a73f6963ddc6da0c6204d37757c24297706e8","createdAt":"2026-09-25T04:36:16Z"},{"coin":"PONS","poolName":"PONS / USDG","dex":"uniswap-v4-robinhood","vol1h":3514.8637986533,"mc":80114688.7885042,"priceChangeH1":-0.698,"call":"PASS","poolAddress":"0x486435a1f76cd58193f854c6e6213cd05fd58d637865d02065ff558b387fa6ea","createdAt":"2026-09-08T13:29:28Z"},{"coin":"AI","poolName":"AI / PONS 0.3%","dex":"uniswap-v4-robinhood","vol1h":3180.5147614826,"mc":24438921.4989671,"priceChangeH1":-0.019,"call":"PASS","poolAddress":"0x230bc4a0fb5fb7ab27f6e72350dfa3f2489b0cdbaf34f0189d68672086ccb919","createdAt":"2026-09-04T01:58:39Z"},{"coin":"TORCH","poolName":"TORCH / WETH 0.3%","dex":"uniswap-v4-robinhood","vol1h":3012.2635473843,"mc":2679363.42307916,"priceChangeH1":-0.22,"call":"PASS","poolAddress":"0x1649550af1e3363b4c25236434530af7e6886b183e1f574a98fdd1d04d287a2d","createdAt":"2026-10-10T18:21:48Z"},{"coin":"ABLO","poolName":"ABLO / WETH","dex":"pons-v2","vol1h":2360.1961220169,"mc":4101.676373,"priceChangeH1":30.752,"call":"WATCH","poolAddress":"0x40ec05b5a71371985e8e81cd0d11054998e81701","createdAt":"2026-11-19T08:44:24Z"},{"coin":"AFTERGTA6","poolName":"AFTERGTA6 / WETH","dex":"uniswap-v4-robinhood","vol1h":1400.6981318708,"mc":13553.78672,"priceChangeH1":24.768,"call":"WATCH","poolAddress":"0xb39e409f96ce5e384320f0e91ccd51f7661573f781c496541c2d0f823c4e0a29","createdAt":"2026-11-19T09:02:57Z"},{"coin":"FOBO","poolName":"FOBO / WETH","dex":"uniswap-v4-robinhood","vol1h":918.8573542098,"mc":2267231.44181366,"priceChangeH1":-1.315,"call":"PASS","poolAddress":"0x32c50d83271c3af69696fe6b08def9c4f26d38b640da2cdb2a7c39acd8bbca5a","createdAt":"2026-10-26T17:02:37Z"},{"coin":"STONKBROKER","poolName":"STONKBROKER / WETH 1%","dex":"uniswap-v4-robinhood","vol1h":877.2441718377,"mc":8616770.34059257,"priceChangeH1":-2.323,"call":"PASS","poolAddress":"0xd33c8fd38b06e989cdbd4dffdefab71c4bdd415b24964c8d69e38ff35b068f92","createdAt":"2026-07-18T03:50:03Z"},{"coin":"THEOROS","poolName":"THEOROS / WETH","dex":"pons-v2","vol1h":563.1549849257,"mc":2975.405594,"priceChangeH1":-6.095,"call":"PASS","poolAddress":"0x60041fd09491b852ab261181c1178dd3d5c0d7b2","createdAt":"2026-11-19T08:39:50Z"},{"coin":"CASHCAT","poolName":"CASHCAT / USDG 0.269%","dex":"uniswap-v4-robinhood","vol1h":505.7920987431,"mc":43391793.4579727,"priceChangeH1":-0.251,"call":"PASS","poolAddress":"0xa92a3df27a00a276183ff7265fd8affa11df1fe8bb23ddfaf13f6c879a3f818b","createdAt":"2026-07-15T13:39:15Z"},{"coin":"HDAG","poolName":"HDAG / WETH 0.25%","dex":"uniswap-v4-robinhood","vol1h":493.0947880057,"mc":4742.130622,"priceChangeH1":-0.391,"call":"PASS","poolAddress":"0x2483ad61b3c206541dcba267a386f1bab53830f76fbafdb29ce22560c0cfbdfd","createdAt":"2026-11-19T08:54:16Z"},{"coin":"WAXIS","poolName":"WAXIS / WETH","dex":"pons-v2","vol1h":483.5760828705,"mc":2902.232825,"priceChangeH1":-11.473,"call":"PASS","poolAddress":"0xafcf5155ad9324b62ff10471fa410ca662c4167a","createdAt":"2026-11-19T08:44:26Z"},{"coin":"After","poolName":"After / WETH","dex":"pons-v2","vol1h":363.162921492,"mc":3296.525976,"priceChangeH1":6.63,"call":"PASS","poolAddress":"0xb02873804d7968da23d65235ba0ef807ace33a8b","createdAt":"2026-11-19T08:32:16Z"},{"coin":"PKV","poolName":"PKV / WETH","dex":"pons-v2","vol1h":282.5345655847,"mc":2983.873082,"priceChangeH1":-5.817,"call":"PASS","poolAddress":"0x439990589e0fae7b32c3930ca468acb07ee75240","createdAt":"2026-11-19T08:54:41Z"},{"coin":"NOXO","poolName":"NOXO / WETH","dex":"pons-v2","vol1h":277.8850156695,"mc":3643.060383,"priceChangeH1":16.229,"call":"WATCH","poolAddress":"0xf1f6c755422418780c9c018264fbe31cec8f6050","createdAt":"2026-11-19T08:59:49Z"},{"coin":"RAETO","poolName":"RAETO / USDG 5%","dex":"uniswap-v4-robinhood","vol1h":177.968160637,"mc":2014315.74399336,"priceChangeH1":0.174,"call":"PASS","poolAddress":"0x5480a1684776826bc7c98123635ed38accedaa6adeb49f73bc5e87975c1ef995","createdAt":"2026-10-12T15:10:52Z"},{"coin":"Claude","poolName":"Claude / USDG","dex":"uniswap-v4-robinhood","vol1h":169.1536062279,"mc":10185731.53,"priceChangeH1":-0.201,"call":"PASS","poolAddress":"0x035cb8bedb0dbbdeb2e46855ed7c5c0408e1174fd111c103cfa25f7cb62be900","createdAt":"2026-11-19T02:28:38Z"},{"coin":"KESSU","poolName":"KESSU / WETH","dex":"pons-v2","vol1h":139.5345663375,"mc":3098.84511,"priceChangeH1":-2.179,"call":"PASS","poolAddress":"0xbc6de6f7fa4c162b2f2bc16e10ae7be8ed96b35b","createdAt":"2026-11-19T08:57:33Z"},{"coin":"OURA","poolName":"OURA / WETH","dex":"pons-v2","vol1h":128.94739,"mc":3293.63369,"priceChangeH1":4.113,"call":"PASS","poolAddress":"0x955027242832c3fa2c2548f3891c90b66e4c69ad","createdAt":"2026-11-19T08:39:38Z"},{"coin":"BUZZC","poolName":"BUZZC / WETH","dex":"pons-v2","vol1h":122.762177529,"mc":2939.169371,"priceChangeH1":-10.12,"call":"PASS","poolAddress":"0xf3b5c4487c94f81dab6275cbeacf5f7737d6c6ee","createdAt":"2026-11-19T08:35:23Z"},{"coin":"ORBIO","poolName":"ORBIO / USDG 0.8%","dex":"uniswap-v4-robinhood","vol1h":84.7526662812,"mc":16927935.4706524,"priceChangeH1":1.836,"call":"PASS","poolAddress":"0xea9f200e13055b82f175f44f592c4c13dd8c9d9320a66487d3c5cd90d68550ef","createdAt":"2026-09-20T07:06:54Z"},{"coin":"NEX","poolName":"NEX / WETH","dex":"pons-v2","vol1h":34.6493264,"mc":2924.332646,"priceChangeH1":-7.865,"call":"PASS","poolAddress":"0x89ed100a861a89ed44fba4b221e995ef88b806d8","createdAt":"2026-11-19T08:41:17Z"},{"coin":"SNOOZE","poolName":"SNOOZE / WETH","dex":"pons-v2","vol1h":32.42538,"mc":3152.393215,"priceChangeH1":0,"call":"PASS","poolAddress":"0xbeac8d37b2d049b78c8c33fc433b77cf268716c5","createdAt":"2026-11-19T09:00:22Z"},{"coin":"DCTYCN","poolName":"DCTYCN / WETH","dex":"uniswap-v4-robinhood","vol1h":17.8116345,"mc":1106.160688,"priceChangeH1":0.232,"call":"PASS","poolAddress":"0x7520d34b0152b6f9aa65ffe44eb9ebe5771e742fef36dd34cfb20887aa7bb5e6","createdAt":"2026-11-19T08:52:30Z"},{"coin":"APOCRYCOIN","poolName":"APOCRYCOIN / TTWO","dex":"pons-v2","vol1h":17.4259116443,"mc":2273.815191,"priceChangeH1":-5.383,"call":"PASS","poolAddress":"0x07d0948168de0eb2a627b7d7d9c684a8fa981096","createdAt":"2026-11-19T09:02:48Z"},{"coin":"APOCRYCOIN","poolName":"APOCRYCOIN / TTWO","dex":"pons-v2","vol1h":17.392494125,"mc":2419.302193,"priceChangeH1":-1.328,"call":"PASS","poolAddress":"0x41a8a3c9074b8c29128ea06e62db1afd63bebf11","createdAt":"2026-11-19T09:02:12Z"},{"coin":"MOLDRICK","poolName":"MOLDRICK / WETH","dex":"uniswap-v4-robinhood","vol1h":16.03635165,"mc":1103.336185,"priceChangeH1":-0.192,"call":"PASS","poolAddress":"0x5f7dc6f6637deda236e3a3118271209d6ef38a8db2408dfa2088a0d00bd2b497","createdAt":"2026-11-19T08:44:04Z"},{"coin":"GHOST","poolName":"GHOST / WETH","dex":"pons-v2","vol1h":10.392097968,"mc":2913.525716,"priceChangeH1":-7.768,"call":"PASS","poolAddress":"0x02ae076c027bdf56acc1653853970c5c7542d505","createdAt":"2026-11-19T08:34:34Z"}],"candidates":{"0x7e2c0a665872f06ca39ee64deed1e9e65fcecc6f":0.0000135537867205841,"0x0000000000000000000000000000000000000000":1801.23,"0x3a55fd65782169e4aba6fd1deac984aa572c63ed":0.00000227381519069231,"0x5e81213613b6b86eab4c6c50d718d34359459786":219.171589609007,"0xedb58c8920af2057717f4b6c440cec273d712221":0.000004181622575288,"0x0bd7d308f8e1639fab988df18a8011f41eacad73":1801.23,"0x71092897ffa7b6a162b8cbe45285f10d1f3249d2":0.00000241930219270703,"0xf491dfbaeb773359a666c523ef09e826ab25d0c9":0.00000568051748241681,"0x8e0130bcd9d9c14f8b6470a095e2e346b2830087":0.00000110192892443989,"0x8781ebbe2bd9f0797df5478de670f11f059c816c":0.00000391454422936659,"0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee":1801.23,"0x608278e9de9967ace5df8cc26c4c29ebb75b9d0f":0.00000315239321505155,"0x7dab1425738575248911185a43ca97495d305b1b":0.0000132688063441502,"0xd31c97c6b21e439ab2838d9c30237941104aefd3":0.0000036430603829096,"0xed59bb20ae3a63fb7733f63500b704c2c5567777":0.0000940128198113971,"0x7f705342cb50eecfebefb17b0beda078bfb6b186":0.000103530377947228,"0x701cb0d2e9e74bfe3657f873071e659fd334b8b8":0.00000309884511046545,"0x7bade8971bf15cf3d85e7ee65e54b6087618cccc":0.00000400165012148703,"0x5fc5360d0400a0fd4f2af552add042d716f1d168":0.998129505434313,"0x461651791ad49ab47df49c85039fb0b91db526bc":0.0000119146343218427,"0x7ff5762bfa68245085c593d5e4207779be6c7777":5.00677953439553e-7,"0x5469b5fd3dbc67c192855f6a61aef2163dac43fb":0.00000298387308249,"0x59de2dfded2b9cb286fadd218112c813ee995df6":0.00000474213062209655,"0xddd30cea2e85c26fdac1c0f738b05c14cad31adb":4.44804703918895e-8,"0x8189f7dae6a333b598ac2336906b6e8604dfdd3f":0.00000110616068824507,"0x7691b957409027027b97bccb7821b43f4ab17777":0.000116659945030737,"0x7b758fb870527b32ec959a57676394d6139ce4be":0.000133151412889294,"0xc9f2da36a9ddcb5e6895b50cd94aa8083a45a21f":1.57890469861462e-15,"0x0c2822cdca58a9f630f1a6c87d73915181a9912d":0.0000160545936590173,"0xc781c0a082fd00095c4f23cea9eb939bdd436d8c":0.00000290223282464733,"0xd401bc390dfeede68669622216fc2b6bf5060fad":0.00000410167637326137,"0x20ccbd9e31a825e747c0c46f6a7d2da2c03a0087":0.00000110333618511078,"0xd95e76d3f02e58fb991ec5ba04755ebaa8d34b8d":5.73485356080578e-8,"0x485746c3f335fec5df62f143442ea1357669be88":0.0000029243326464,"0x2bebe4a5c1430fb3bb57431286884d5802667777":0.0000936676321004628,"0xecdfad9fe902e2364521fa397b6bdace990ccf5a":0.000002975405594075,"0x8fecfeba409008ac8abb835452ff47a07d5ac209":0.00000329363369002741,"0x65cec72a370a856e602c8a263a76172d3de67777":0.000066951084693164,"0x3d8f728b69a89d8479b74538fd4d07958c630324":0.000108224782587397,"0x8937a15ffc41829a8b5d56e450ec561d15248714":0.00000290997637102578,"0xddb4a6938c0a3a80f2a6b1081dc69a4a96bd0087":0.00000110154359397303,"0xd379bb5a08a02cdf1f75a39c376262beddfb3f8c":0.0000029391693714432,"0xb02b0a1e31b1f1e7be03b1bbfce5ae05b2c9e8b1":0.000002913525715968,"0x5b8ccaa604cd9b232400cb3f5c7267806aaf851b":0.00000329652597573673,"0x39dbed3a2bd333467115de45665cc57f813c4571":0.119661937892114,"0x020bfc650a365f8bb26819deaabf3e21291018b4":0.0438609151246621,"0x18e674231a58c239dc7daedcffe15ec3a24cff5c":0.0137167529839166,"0x9790ff07aeea328cde9dabd5128b045cca8d1e18":0.000367173661346095,"0x0b7c6c138dc75622f4200d157b13fb93e6bd94fa":0.195682922160507,"0xe8ffd7e24187f72afb08d75b1bb13088a989a791":0.00285672151302483,"0x2e8c31162b855a2ffa90f6f8634643ad6f111e18":0.0245300519748786,"0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec":153.389044272226,"0xaa07a0e9209e16ac99708c3ec70159c6ef3128a3":0.0178188973468003,"0xedbf91223639800bcd5756815caf908df3b890be":0.00576566959488066,"0x4db7374e966097be94c6680d49156d580f097bbf":0.143717428123403,"0x7fe995a80075df3dc8ae11a9b82c7fe4202cd87f":0.00722304066789826,"0x6245e67affa44a23077f0ea7f981a8dc743a0c47":0.00220455119864973,"0x000de658153f47f23e92973c8eb1e89762703676":0.00229196975348674,"0xb0007d59fe4050a1636c2fa19038973d16481337":0.0303141544197536,"0x56910d4409f3a0c78c64dd8d0545ff0705389870":0.00455039968852278,"0xded852de9fe9ba9b6f27f39e8e81cf851a5c79cc":0.00100658968617858,"0xd281bf1649c5db6744d23f61bb25b05b4d1dff35":0.000117332597132272,"0x42afa2124ca5a2b83898e46b2da9a190995b1e18":0.0017489227900926,"0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e":343.015108134982,"0x5d102d1e69e77591d486aa4f663b3645151bbdf6":0.00643884858591035,"0xfad17d7cc41d9c9ca4a459da798a4446dd217974":0.000437753958839949,"0xcec185eb182c47d1ba1efc84e6959e18cd620be4":63580.6794181533,"0x57c0e45cb534413d1c20a4240955d6bb250bb4f1":0.113652340419257,"0x72be1277e198d0c476869253cb4e62807e14533c":0.0020143390535853,"0x7dbf38976f6d3b9c529e7d9484a71898b409ee6a":0.00453130950139611,"0x0339f5459fc690ac85f1782e15782a151b4a9e1b":0.00968261574819804,"0x4cff77d5a2155ed9a4c0ec33baf338c4f0c84975":0.000101857315254631,"0x000050e18ffa3f8f7ad170eb9cef160eb3ed1111":0.0028377623515674,"0xf8bc08092c06db6148114dcf82af881f1085f92b":0.000277413860148508,"0xe934e36a439c94017b64a3fece66af12099abf50":0.00364511207030264,"0x94641b97010608c3827fb058074889f19868ff33":0.00231689108437827}};
+var SNAPSHOT_TAKEN_LABEL = "19 Nov 2026 · 16:05 WIB";
+var SNAPSHOT_TAKEN_TIME = "16:05:33 WIB";
 
 var THEMES = [
   { name: "Bright day", filter: "none", shade: "linear-gradient(180deg, rgba(24,120,220,.05), rgba(255,255,255,0))" },
@@ -956,9 +909,9 @@ var THEMES = [
 ];
 var WALLETS = ["No wallet", "Main ····4f2a", "Watch only", "Trading ····9c1e"];
 var VIEW_META = {
-  Wallet: { title: "Wallet", sub: "Your Privy wallet on Elysium — balances, send, receive, and swap." },
-  Portfolio: { title: "Portfolio", sub: "Your own wallet on Elysium — live HYPE balance and tokens, read straight from the chain." },
-  Terminal: { title: "Terminal", sub: "Montra tokens on Elysium — new launches and trending, live from the Montra API." },
+  Wallet: { title: "Wallet", sub: "Your Privy wallet on Robinhood Chain — balances, send, receive, and swap." },
+  Portfolio: { title: "Portfolio", sub: "Your own wallet on Robinhood Chain — live ETH balance and tokens, read straight from the chain." },
+  Terminal: { title: "Terminal", sub: "Pons coins on Robinhood Chain — new pools and graduations, from the snapshot baked into this page." },
   Recipes: { title: "Recipes", sub: "Saved task templates. Run one and the agents get to work on the desk." },
   Schedules: { title: "Schedules", sub: "Tasks Crumble runs on a clock for you." },
   Extension: { title: "Extension", sub: "Crumble for Chrome — check coins from any tab." },
@@ -967,7 +920,7 @@ var VIEW_META = {
 var RECIPES = [
   { title: "Graduated Coin Sniper", text: "Filter today's graduated coins, check each dev's wallet, and surface only the ones that pass every check.", prompt: "Find a coin that graduated today, check its dev, watch its chart" },
   { title: "Dev Wallet Deep Check", text: "Open a dev's wallet: does he still hold, were there bundled buys at launch, are the early buyers still in?", prompt: "Check the dev wallet of the top graduated coin today" },
-  { title: "Retest Watcher", text: "Watch a coin's 5-minute chart and call you when it retests a level instead of chasing the first spike.", prompt: "Watch GBLOX on the 5-minute chart and call me at the retest" },
+  { title: "Retest Watcher", text: "Watch a coin's 5-minute chart and call you when it retests a level instead of chasing the first spike.", prompt: "Watch KIPLO on the 5-minute chart and call me at the retest" },
   { title: "Daily Desk Brief", text: "A short morning summary: what graduated, what your agents flagged, and what is worth a second look.", prompt: "Give me today's desk brief: graduations, flags, and coins worth a second look" }
 ];
 var SLOT_SPOTS = [
@@ -1018,7 +971,8 @@ function showToast(msg) {
 }
 
 /* ================= state ================= */
-/* rows / deskRows / terminalState live in the terminal loader above. */
+var rows = (SNAPSHOT && SNAPSHOT.rows) || [];
+var deskRows = rows.slice(0, 6);
 var themeIdx = 0, pendingTheme = 0, locOpen = true;
 var light = false;
 var sideOpen = false, sideWidth = 260, sideActive = "New Task";
@@ -1028,21 +982,20 @@ var count = 3, walletIdx = 0;
 var schedules = [
   { name: "Daily Desk Brief", when: "Every day · 08:00 WIB", paused: false },
   { name: "Graduation Scan", when: "Every hour · on the hour", paused: false },
-  { name: "Retest Watch — GBLOX", when: "5-minute chart · until the retest hits", paused: false },
+  { name: "Retest Watch — KIPLO", when: "5-minute chart · until the retest hits", paused: false },
   { name: "Weekly Portfolio Review", when: "Sundays · 19:00 WIB", paused: true }
 ];
 
 /* ================= terminal tables ================= */
 function rowHtml(r, i, shownCalls) {
-  var chg = (typeof r.priceChangeH1 === "number" && isFinite(r.priceChangeH1)) ? r.priceChangeH1 : null;
-  var cls = chg != null && chg > 0 ? "up" : chg != null && chg < 0 ? "down" : "";
+  var cls = r.priceChangeH1 > 0 ? "up" : r.priceChangeH1 < 0 ? "down" : "";
   var show = shownCalls === null || i < shownCalls ? " show" : "";
   return '<tr' + (r.call === "PASS" ? ' class="faded"' : "") + '>' +
     '<td class="coin">' + esc(r.coin) + "</td>" +
     "<td>" + fmtCompact(r.vol1h) + "</td>" +
     "<td>" + fmtCompact(r.mc) + "</td>" +
-    '<td class="' + cls + '">' + (chg == null ? "—" : fmtChange(chg)) + "</td>" +
-    "<td>" + (typeof r.dev === "number" && isFinite(r.dev) ? r.dev.toFixed(1) + "%" : "—") + "</td>" +
+    '<td class="' + cls + '">' + fmtChange(r.priceChangeH1) + "</td>" +
+    "<td>—</td>" +
     '<td style="text-align:right"><span class="call ' + r.call.toLowerCase() + show + '">' + r.call + "</span></td></tr>";
 }
 function renderDeskTerminal(shownCalls) {
@@ -1185,18 +1138,18 @@ function walletViewHtml() {
     ? esc(session.identity)
     : "Embedded wallet by Privy — address appears here once your wallet is created at sign-in.";
   return '<div class="view-section">' +
-    '<div class="view-total"><b>$0.00</b><span>Total balance · Elysium</span></div>' +
+    '<div class="view-total"><b>$0.00</b><span>Total balance · Robinhood Chain</span></div>' +
     '<div class="view-card"><h3>Connected wallet</h3>' +
     '<p class="wallet-addr">' + addr + "</p>" +
     '<div style="margin-top:10px">' +
     '<div class="kv"><span>Signed in as</span><b>' + esc(id) + "</b></div>" +
-    '<div class="kv"><span>Network</span><b>Elysium</b></div>' +
+    '<div class="kv"><span>Network</span><b>Robinhood Chain</b></div>' +
     '<div class="kv"><span>Provider</span><b>Privy</b></div>' +
     '<div class="kv"><span>Spending limit</span><b>Set by you in each task</b></div>' +
     "</div></div>" +
     '<div class="view-card"><h3>Balances</h3>' +
-    '<div class="view-row"><span class="coin-badge">HYPE</span><div class="grow"><b>HYPE</b><span>Native coin · gas on Elysium</span></div><div class="amt"><b>0.0000</b><span class="up">$0.00</span></div></div>' +
-    '<div class="view-row"><span class="coin-badge">GBL</span><div class="grow"><b>GBLOX</b><span>Watched by Crumble 3</span></div><div class="amt"><b>0</b><span>$0.00</span></div></div>' +
+    '<div class="view-row"><span class="coin-badge">ETH</span><div class="grow"><b>Ethereum</b><span>Gas on Robinhood Chain</span></div><div class="amt"><b>0.0000</b><span class="up">$0.00</span></div></div>' +
+    '<div class="view-row"><span class="coin-badge">KIP</span><div class="grow"><b>KIPLO</b><span>Watched by Crumble 3</span></div><div class="amt"><b>0</b><span>$0.00</span></div></div>' +
     "</div>" +
     '<div class="view-actions">' +
     '<button type="button" class="primary" data-wallet-msg="send">Send</button>' +
@@ -1209,9 +1162,9 @@ function walletViewHtml() {
 }
 function wireWallet() {
   var msgs = {
-    send: "Send: tell Crumble in the command bar, e.g. “Send 0.01 HYPE to …”. Crumble prepares it and asks you to confirm before anything moves.",
-    receive: "Receive: share your wallet identity shown above — send only Elysium assets to it, and double-check the network before sending.",
-    swap: "Swap: ask in plain words in the command bar, e.g. “Swap HYPE for GBLOX”. Crumble shows the quote first and only swaps inside the limit you set."
+    send: "Send: tell Crumble in the command bar, e.g. “Send 0.01 ETH to …”. Crumble prepares it and asks you to confirm before anything moves.",
+    receive: "Receive: share your wallet identity shown above — send only Robinhood Chain assets to it, and double-check the network before sending.",
+    swap: "Swap: ask in plain words in the command bar, e.g. “Swap ETH for KIPLO”. Crumble shows the quote first and only swaps inside the limit you set."
   };
   Array.prototype.forEach.call(document.querySelectorAll("[data-wallet-msg]"), function (b) {
     b.addEventListener("click", function () {
@@ -1224,33 +1177,18 @@ function wireWallet() {
 
 function terminalViewHtml() {
   var head = '<thead><tr><th>coin</th><th>vol 1h</th><th>mc</th><th>1h %</th><th>dev</th><th style="text-align:right">call</th></tr></thead>';
-  var stateLine;
-  if (terminalState.status === "ok" && terminalState.updatedAt) {
-    stateLine = '<span class="live-pill"><i></i>LIVE</span>' +
-      '<span style="color:#9db9d2;font-size:12.5px">Updated ' + fmtTime(terminalState.updatedAt) + " · refreshes every 5 minutes</span>";
-  } else if (terminalState.status === "error") {
-    stateLine = '<span class="live-pill stale"><i></i>OFFLINE</span>' +
-      '<span style="color:#9db9d2;font-size:12.5px">' + esc(terminalState.error || "Live data didn't load.") + "</span>" +
-      '<button type="button" id="termRetryBtn" style="border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;border:1px solid rgba(255,255,255,.3);background:#fff;color:#0a2540">Retry</button>';
-  } else {
-    stateLine = '<span class="live-pill stale"><i></i>LOADING</span>' +
-      '<span style="color:#9db9d2;font-size:12.5px">Fetching live Montra data…</span>';
-  }
   return '<div class="view-section">' +
-    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">' + stateLine + "</div>" +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">' +
+    '<span class="live-pill stale"><i></i>SNAPSHOT</span>' +
+    '<span style="color:#9db9d2;font-size:12.5px">Taken ' + SNAPSHOT_TAKEN_LABEL + " · " + SNAPSHOT_TAKEN_TIME + "</span>" +
+    "</div>" +
     '<input class="view-search" id="termSearch" type="search" placeholder="Filter coins — try a name or BUY" aria-label="Filter terminal coins" autocomplete="off" />' +
     '<div class="view-card" style="padding:6px 0 10px;overflow:hidden">' +
-    '<table class="ttable full" aria-label="Terminal — Montra tokens on Elysium (live)">' + head + '<tbody id="termFullBody"></tbody></table>' +
+    '<table class="ttable full" aria-label="Terminal — Pons coins on Robinhood Chain (snapshot)">' + head + '<tbody id="termFullBody"></tbody></table>' +
     '<p class="view-note" id="termNoMatch" style="padding:0 16px" hidden>No coins match that filter.</p>' +
     "</div>" +
-    '<p class="view-note">New launches and trending tokens on Montra (Elysium), fetched live from the Montra public API through the /api/terminal server function when this page loads and every 5 minutes after. The dev column shows the creator’s share of the supply when the Montra API reports it, otherwise “—”. Calls come from a simple rule on 1-hour volume and 1-hour price movement: BUY needs $100K+ volume and +5% or more, WATCH needs $25K+ volume or a +10% move.</p>' +
+    '<p class="view-note">New pools from Pons (pons-v2) and Pons graduations on Uniswap v4, Robinhood Chain — fetched once from GeckoTerminal when this static page was built (' + SNAPSHOT_TAKEN_LABEL + ') and baked in as a snapshot; it does not refresh itself. The dev column shows “—”: this source doesn\'t publish dev holdings. Calls come from a simple rule on 1-hour volume and 1-hour price movement: BUY needs $100K+ volume and +5% or more, WATCH needs $25K+ volume or a +10% move.</p>' +
     "</div>";
-}
-function wireTerminal() {
-  $("termSearch").addEventListener("input", renderTermFull);
-  var rb = $("termRetryBtn");
-  if (rb) rb.addEventListener("click", function () { loadTerminal(); });
-  renderTermFull();
 }
 function renderTermFull() {
   var q = $("termSearch").value.trim().toLowerCase();
@@ -1328,7 +1266,7 @@ function wireExtension() {
 function docsViewHtml() {
   return '<div class="view-section">' +
     '<div class="view-card"><h3>Tasks</h3><p>Ask in plain words from the desk\'s command bar. Pick how many agents run with the stepper — Terminal filters, Browser checks the dev, Chart watches the price.</p></div>' +
-    '<div class="view-card"><h3>Ask Crumble — live AI</h3><p>Questions in the command bar are answered for real by Gemini (model gemini-3.5-flash-lite) through the /api/ask Vercel serverless function, with live Montra token data from the Montra public API as context — every question gets its own answer. Setup: add GEMINI_API_KEY as an Environment Variable in the Vercel dashboard (Project → Settings → Environment Variables) and redeploy. The function reads the key from that variable; it is never written into the page code. If the function is missing, the key is not set, or Gemini is unreachable, the desk shows an honest error instead of an answer.</p></div>' +
+    '<div class="view-card"><h3>Ask Crumble — live AI</h3><p>Questions in the command bar are answered for real by Gemini (model gemini-3.5-flash-lite) through the /api/ask Vercel serverless function, with live Pons pool data from GeckoTerminal as context — every question gets its own answer. Setup: add GEMINI_API_KEY as an Environment Variable in the Vercel dashboard (Project → Settings → Environment Variables) and redeploy. The function reads the key from that variable; it is never written into the page code. If the function is missing, the key is not set, or Gemini is unreachable, the desk shows an honest error instead of an answer.</p></div>' +
     '<div class="view-card"><h3>Wallets &amp; limits</h3><p>Sign in with Privy (email code, GitHub, Google, or a wallet). Crumble only spends inside limits you set, and every send or swap asks you to confirm first.</p></div>' +
     '<div class="view-card"><h3>Recipes &amp; schedules</h3><p>Recipes are saved task templates you can run in one tap. Schedules run them on a clock — pause one any time from the Schedules menu.</p></div>' +
     '<div class="view-card"><h3>More from Crumble</h3><p>Updates and announcements are posted on X at <a href="https://x.com/usecrumblelive" target="_blank" rel="noopener" style="color:#7cc4ff">@usecrumblelive</a> — use the X link at the bottom of the sidebar.</p></div>' +
@@ -1375,12 +1313,14 @@ function runRecipe(prompt) {
   setTimeout(function () { runCrumble(prompt); }, 350);
 }
 
-/* ================= portfolio (live chain read, server-side) =================
-   Empty until sign-in. After sign-in, the signed-in wallet's HYPE balance
-   and Montra token holdings are read by the /api/portfolio Vercel
-   serverless function (Elysium RPC + Montra public API) — the page never
-   talks to the chain or the Montra API directly, so it works where
-   client-side fetches to those hosts are blocked. Nothing is stored. */
+/* ================= portfolio (live chain read, browser-side) =================
+   Empty until sign-in. After sign-in, the signed-in wallet's ETH balance
+   and ERC-20 balances are read straight from the Robinhood Chain RPC by
+   this page; candidate tokens and USD prices come from the build-time
+   GeckoTerminal snapshot baked into this page. Nothing is stored. */
+var RH_RPC = "https://rpc.mainnet.chain.robinhood.com";
+var WETH_RH = "0x0bd7d308f8e1639fab988df18a8011f41eacad73";
+var USDG_RH = "0x5fc5360d0400a0fd4f2af552add042d716f1d168";
 var ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 var portfolioState = { status: "idle", data: null, error: null }; // idle | loading | ok | error
 
@@ -1389,7 +1329,7 @@ function portfolioViewHtml() {
     return '<div class="view-section">' +
       '<div class="view-card" style="text-align:center;padding:28px 20px">' +
       "<h3>Your portfolio is empty</h3>" +
-      '<p style="max-width:420px;margin:8px auto 0">Nothing is tracked here until you sign in. Sign in with Privy and this page shows your own wallet on Elysium — its live HYPE balance and the tokens it holds.</p>' +
+      '<p style="max-width:420px;margin:8px auto 0">Nothing is tracked here until you sign in. Sign in with Privy and this page shows your own wallet on Robinhood Chain — its live ETH balance and the tokens it holds.</p>' +
       '<div class="view-actions" style="justify-content:center"><button type="button" class="primary" id="pfSignIn">Sign in with Privy</button></div>' +
       "</div></div>";
   }
@@ -1398,14 +1338,14 @@ function portfolioViewHtml() {
     '<div class="view-card"><h3>Connected wallet</h3><div style="margin-top:10px">' +
     '<div class="kv"><span>Signed in as</span><b>' + esc(session.identity) + "</b></div>" +
     '<div class="kv"><span>Wallet</span><b>' + (wa ? '<span title="' + esc(wa) + '">' + esc(shortAddress(wa)) + "</span>" : "No wallet linked yet") + "</b></div>" +
-    '<div class="kv"><span>Network</span><b>Elysium</b></div>' +
+    '<div class="kv"><span>Network</span><b>Robinhood Chain</b></div>' +
     "</div></div>";
   if (!wa) {
     return head +
       '<div class="view-card"><h3>No assets yet</h3><p>This account has no wallet address yet, so there is nothing to show. Once a Privy wallet is created for your account — or you sign in with a wallet — your live portfolio appears here.</p></div></div>';
   }
   if (portfolioState.status === "loading" || portfolioState.status === "idle") {
-    return head + '<div class="view-card"><p>Loading your portfolio from Elysium…</p></div></div>';
+    return head + '<div class="view-card"><p>Loading your portfolio from Robinhood Chain…</p></div></div>';
   }
   if (portfolioState.status === "error") {
     return head +
@@ -1413,28 +1353,27 @@ function portfolioViewHtml() {
       '<div class="view-actions"><button type="button" class="primary" id="pfRetry">Retry</button></div></div></div>';
   }
   var p = portfolioState.data;
-  var toks = p.tokens || [];
-  var hasAssets = p.hypeBalance !== "0" || toks.length > 0;
+  var hasAssets = p.ethBalance !== "0" || p.tokens.length > 0;
   var out = head;
   out += '<div class="view-total">' + (p.totalUsd != null
-    ? "<b>" + fmtUsd(p.totalUsd) + "</b><span>Total value · Elysium</span>"
-    : "<b>" + esc(p.hypeBalance) + " HYPE</b><span>Native balance · Elysium</span>") + "</div>";
+    ? "<b>" + fmtUsd(p.totalUsd) + "</b><span>Total value · Robinhood Chain</span>"
+    : "<b>" + esc(p.ethBalance) + " ETH</b><span>Native balance · Robinhood Chain</span>") + "</div>";
   out += '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
     '<span style="color:#9db9d2;font-size:12.5px">' + (p.updatedAt ? "Updated " + fmtTime(p.updatedAt) : "") + "</span>" +
     '<button type="button" class="icon-btn" id="pfRefresh" style="width:32px;height:32px;font-size:14px;margin-left:auto" aria-label="Refresh portfolio">↻</button></div>';
   if (hasAssets) {
     out += '<div class="view-card"><h3>Holdings</h3>';
-    if (p.hypeBalance !== "0") {
-      out += '<div class="view-row"><span class="coin-badge">HYPE</span><div class="grow"><b>HYPE</b><span>Native coin · gas on Elysium</span></div><div class="amt"><b>' + esc(p.hypeBalance) + "</b><span>" + (p.hypeUsdValue != null ? fmtUsd(p.hypeUsdValue) : "") + "</span></div></div>";
+    if (p.ethBalance !== "0") {
+      out += '<div class="view-row"><span class="coin-badge">ETH</span><div class="grow"><b>Ethereum</b><span>Native coin · gas on Robinhood Chain</span></div><div class="amt"><b>' + esc(p.ethBalance) + "</b><span>" + (p.ethUsdValue != null ? fmtUsd(p.ethUsdValue) : "") + "</span></div></div>";
     }
-    toks.forEach(function (t) {
+    p.tokens.forEach(function (t) {
       out += '<div class="view-row"><span class="coin-badge">' + esc((t.symbol || "?").slice(0, 4).toUpperCase()) + '</span><div class="grow"><b>' + esc(t.name) + '</b><span title="' + esc(t.address) + '">' + esc(t.symbol) + " · " + esc(shortAddress(t.address)) + '</span></div><div class="amt"><b>' + esc(t.balance) + "</b><span>" + (t.usdValue != null ? fmtUsd(t.usdValue) : "") + "</span></div></div>";
     });
     out += "</div>";
   } else {
-    out += '<div class="view-card" style="text-align:center;padding:24px 20px"><h3>No assets yet</h3><p style="max-width:420px;margin:8px auto 0">This wallet holds no HYPE and none of the tokens trading on Montra right now. Send some HYPE on Elysium to this wallet and it will show up here.</p></div>';
+    out += '<div class="view-card" style="text-align:center;padding:24px 20px"><h3>No assets yet</h3><p style="max-width:420px;margin:8px auto 0">This wallet holds no ETH and none of the tokens trading on Pons right now. Send some ETH on Robinhood Chain to this wallet and it will show up here.</p></div>';
   }
-  out += '<p class="view-note">Read live from Elysium when you open this page, through the /api/portfolio server function (Elysium RPC + Montra public API). Token prices come from the Montra API at read time.</p>';
+  out += '<p class="view-note">Read live from the Robinhood Chain RPC when you open this page. Token balances are checked against the tokens in the snapshot\'s Pons and Robinhood Chain pools; USD values use the snapshot\'s GeckoTerminal pool prices (' + SNAPSHOT_TAKEN_LABEL + ').</p>';
   return out + "</div>";
 }
 function wirePortfolio() {
@@ -1446,30 +1385,130 @@ function wirePortfolio() {
   if (rf) rf.addEventListener("click", function () { loadPortfolio(true); });
   if (session && session.walletAddress && portfolioState.status === "idle") loadPortfolio(false);
 }
+
+function rpcBatch(calls) {
+  var out = new Array(calls.length).fill(null);
+  var chain = Promise.resolve();
+  var runChunk = function (start) {
+    var chunk = calls.slice(start, start + 25);
+    var attempt = function (n) {
+      return fetch(RH_RPC, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(chunk.map(function (c, j) { return { jsonrpc: "2.0", id: j, method: c.method, params: c.params }; }))
+      }).then(function (res) {
+        if (res.status === 429 && n === 0) return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return attempt(1); });
+        if (!res.ok) throw new Error("Robinhood Chain RPC returned " + res.status);
+        return res.json();
+      }).then(function (body) {
+        if (!Array.isArray(body)) throw new Error("Robinhood Chain RPC returned an unexpected response");
+        body.forEach(function (item) {
+          if (typeof item.id === "number" && typeof item.result === "string") out[start + item.id] = item.result;
+        });
+      });
+    };
+    return attempt(0);
+  };
+  for (var i = 0; i < calls.length; i += 25) {
+    (function (start) { chain = chain.then(function () { return runChunk(start); }); })(i);
+  }
+  return chain.then(function () { return out; });
+}
+function decodeStringResult(hex) {
+  if (!hex || hex === "0x") return "";
+  var h = hex.slice(2);
+  try {
+    if (h.length === 64) {
+      var bytes = new Uint8Array(32);
+      for (var i = 0; i < 32; i++) bytes[i] = parseInt(h.slice(i * 2, i * 2 + 2), 16);
+      var end = bytes.length;
+      while (end > 0 && bytes[end - 1] === 0) end--;
+      return new TextDecoder().decode(bytes.slice(0, end)).trim();
+    }
+    if (h.length >= 128) {
+      var len = parseInt(h.slice(64, 128), 16);
+      if (!isFinite(len) || len < 0 || len > 512) return "";
+      var dataHex = h.slice(128, 128 + len * 2);
+      var b2 = new Uint8Array(dataHex.length / 2);
+      for (var j = 0; j < b2.length; j++) b2[j] = parseInt(dataHex.slice(j * 2, j * 2 + 2), 16);
+      return new TextDecoder().decode(b2).trim();
+    }
+  } catch (e) { return ""; }
+  return "";
+}
+function fmtUnits(raw, decimals) {
+  if (raw === 0n) return "0";
+  var neg = raw < 0n;
+  var s = (neg ? -raw : raw).toString().padStart(decimals + 1, "0");
+  var int = decimals > 0 ? s.slice(0, s.length - decimals) : s;
+  var frac = decimals > 0 ? s.slice(s.length - decimals).slice(0, 6).replace(/0+$/, "") : "";
+  if (frac) frac = "." + frac;
+  return (neg ? "-" : "") + int + frac;
+}
 function loadPortfolio(rerender) {
   var address = session && session.walletAddress;
   if (!address) return;
   portfolioState = { status: "loading", data: null, error: null };
   if (rerender && view === "Portfolio") renderView();
-  fetch("/api/portfolio?address=" + encodeURIComponent(address))
-    .then(function (res) {
-      return res.text().then(function (txt) {
-        var data = null;
-        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
-        if (!res.ok) throw new Error(data && data.error ? data.error : ("/api/portfolio returned HTTP " + res.status));
-        if (!data || !data.ok) throw new Error(data && data.error ? data.error : "/api/portfolio replied without data.");
-        return data;
-      });
-    })
-    .then(function (data) {
-      portfolioState = { status: "ok", error: null, data: data };
-      if (view === "Portfolio") renderView();
-    })
-    .catch(function (err) {
-      portfolioState = { status: "error", data: null, error: "Couldn't read this wallet on Elysium (" + (err && err.message ? err.message : String(err)) + ")." };
-      if (view === "Portfolio") renderView();
+  var candidates = new Map();
+  var snapCand = (SNAPSHOT && SNAPSHOT.candidates) || {};
+  Object.keys(snapCand).forEach(function (k) { candidates.set(k, snapCand[k]); });
+  if (!candidates.has(WETH_RH)) candidates.set(WETH_RH, null);
+  if (!candidates.has(USDG_RH)) candidates.set(USDG_RH, null);
+  var list = Array.from(candidates.keys()).slice(0, 120);
+  var padded = address.slice(2).toLowerCase().padStart(64, "0");
+  var calls = [{ method: "eth_getBalance", params: [address, "latest"] }].concat(
+    list.map(function (t) { return { method: "eth_call", params: [{ to: t, data: "0x70a08231" + padded }, "latest"] }; })
+  );
+  rpcBatch(calls).then(function (results) {
+    var ethWei = results[0] ? BigInt(results[0]) : 0n;
+    var held = [];
+    list.forEach(function (token, i) {
+      var r = results[i + 1];
+      if (!r) return;
+      try { var v = BigInt(r); if (v > 0n) held.push({ token: token, raw: v }); } catch (e) { /* skip */ }
     });
+    var finish = function (tokens) {
+      var ethPrice = candidates.has(WETH_RH) ? candidates.get(WETH_RH) : null;
+      var ethNumeric = Number(ethWei) / 1e18;
+      var ethUsdValue = ethPrice != null && ethWei > 0n ? ethNumeric * ethPrice : ethWei === 0n ? 0 : null;
+      var allPriced = (ethWei === 0n || ethUsdValue != null) && tokens.every(function (t) { return t.usdValue != null; });
+      var totalUsd = allPriced ? (ethUsdValue || 0) + tokens.reduce(function (sum, t) { return sum + (t.usdValue || 0); }, 0) : null;
+      portfolioState = {
+        status: "ok", error: null,
+        data: { ethBalance: fmtUnits(ethWei, 18), ethUsdValue: ethUsdValue, totalUsd: totalUsd, tokens: tokens, updatedAt: new Date().toISOString() }
+      };
+      if (view === "Portfolio") renderView();
+    };
+    if (!held.length) { finish([]); return; }
+    var metaCalls = [];
+    held.forEach(function (h) {
+      metaCalls.push(
+        { method: "eth_call", params: [{ to: h.token, data: "0x95d89b41" }, "latest"] },
+        { method: "eth_call", params: [{ to: h.token, data: "0x313ce567" }, "latest"] },
+        { method: "eth_call", params: [{ to: h.token, data: "0x06fdde03" }, "latest"] }
+      );
+    });
+    rpcBatch(metaCalls).then(function (meta) {
+      var tokens = held.map(function (h, i) {
+        var symbol = decodeStringResult(meta[i * 3]) || "TOKEN";
+        var decRaw = meta[i * 3 + 1];
+        var decimals = 18;
+        if (decRaw) { var d = Number(BigInt(decRaw)); if (isFinite(d) && d >= 0 && d <= 36) decimals = d; }
+        var name = decodeStringResult(meta[i * 3 + 2]) || symbol;
+        var price = candidates.has(h.token) ? candidates.get(h.token) : null;
+        var numeric = Number(h.raw) / Math.pow(10, decimals);
+        return { address: h.token, symbol: symbol, name: name, balance: fmtUnits(h.raw, decimals), usdValue: price != null && isFinite(numeric) ? numeric * price : null };
+      });
+      tokens.sort(function (a, b) { return (b.usdValue == null ? -1 : b.usdValue) - (a.usdValue == null ? -1 : a.usdValue); });
+      finish(tokens);
+    }).catch(function () { finish([]); });
+  }).catch(function (err) {
+    portfolioState = { status: "error", data: null, error: "Couldn't read this wallet on Robinhood Chain (" + (err && err.message ? err.message : String(err)) + ")." };
+    if (view === "Portfolio") renderView();
+  });
 }
+
 /* ================= Privy auth ================= */
 var PRIVY_APP_ID = "cmwnfjyev001w0hjs0hckuq7w";
 var PRIVY_AUTH_BASE = "https://auth.privy.io";
@@ -1681,7 +1720,7 @@ var feet = {
 function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
 function setFoot(id, text, done) {
   feet[id] = { text: text, done: done };
-  var extra = id === "terminal" && terminalState.updatedAt ? " · Live " + fmtTime(terminalState.updatedAt) : "";
+  var extra = id === "terminal" ? " · Snapshot " + SNAPSHOT_TAKEN_TIME : "";
   $("footText-" + id).textContent = text + extra;
   $("footSpin-" + id).classList.toggle("idle", done);
 }
@@ -1714,7 +1753,7 @@ function showAskAnswer(data) {
   pill.textContent = label;
   pill.className = "pill " + (verdict === "BUY" ? "buy" : verdict === "PASS" ? "pass" : verdict === "WATCH" ? "watch" : "src");
   $("resultTitle").textContent = data.title || "Crumble's answer";
-  $("resultSrc").textContent = "Live · Gemini" + (data.poolsLive ? " · Montra tokens" : "");
+  $("resultSrc").textContent = "Live · Gemini" + (data.poolsLive ? " · Pons pools" : "");
   $("resultBody").textContent = data.answer || "";
   $("resultActions").hidden = true;
   $("askErrorCard").classList.remove("show");
@@ -1748,7 +1787,7 @@ function runCrumble(promptText) {
   if (running) return;
   var q = (promptText != null ? promptText : $("askInput").value).trim();
   if (!q) {
-    showToast("Type a question first — e.g. “Which new Montra token looks strongest right now?”");
+    showToast("Type a question first — e.g. “Which new Pons pool looks strongest right now?”");
     $("askInput").focus();
     return;
   }
@@ -1785,7 +1824,7 @@ function runCrumble(promptText) {
     running = false;
     if (r[1].ok) {
       showAskAnswer(r[1].data);
-      $("runStatus").textContent = "Done — Gemini answered from live Montra token data. The final call is always yours.";
+      $("runStatus").textContent = "Done — Gemini answered from live Pons pool data. The final call is always yours.";
     } else {
       var err = r[1].error;
       showAskError("The live AI didn't come back: " + (err && err.message ? err.message : String(err)));
