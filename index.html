@@ -143,12 +143,6 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 .hero-logo{width:46px;height:49px;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(6,40,80,.35))}
 .hero h1{margin:8px 0 0;font-size:37px;font-weight:500;letter-spacing:-.015em;line-height:1.12;color:#fff;text-shadow:0 2px 22px rgba(15,45,95,.45)}
 .hero p{margin:10px 0 0;font-size:15.5px;line-height:1.5;font-weight:500;color:rgba(255,255,255,.95);max-width:470px;text-shadow:0 1px 14px rgba(15,45,95,.5)}
-.ca-pill{margin-top:14px;pointer-events:auto;display:inline-flex;align-items:center;gap:8px;max-width:100%;background:rgba(8,30,58,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 6px 6px 12px;color:#fff;box-shadow:0 10px 28px rgba(4,32,64,.35);font-size:12.5px}
-.ca-label{font-weight:800;letter-spacing:.08em;font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
-.ca-addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#fff;text-decoration:none;font-size:12.5px;white-space:nowrap}
-.ca-addr:hover{text-decoration:underline}
-.ca-copy{background:#fff;border:0;color:#0a2540;font-weight:800;font-size:12px;border-radius:999px;padding:5px 12px;min-height:28px;white-space:nowrap}
-.ca-copy:hover{background:#eaf4ff}
 .carousel-dots{display:none}
 
 /* ============ ENTRANCE — staggered keyframe sequence ============
@@ -170,7 +164,7 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 .intro-pre .sky-layer{opacity:0;transform:scale(1.05)}
 .intro-pre .topbar,.intro-pre .dock,.intro-pre .carousel-dots,.intro-pre .bottombar,.intro-pre .ext-btn{opacity:0}
 .intro-pre .hero-logo{opacity:0;transform:translateY(10px) scale(.96)}
-.intro-pre .hero h1,.intro-pre .hero p,.intro-pre .hero .ca-pill,.intro-pre .askbar,.intro-pre #win-terminal,.intro-pre #win-browser,.intro-pre #win-chart{opacity:0;transform:translateY(22px)}
+.intro-pre .hero h1,.intro-pre .hero p,.intro-pre .askbar,.intro-pre #win-terminal,.intro-pre #win-browser,.intro-pre #win-chart{opacity:0;transform:translateY(22px)}
 .intro-pre .locpicker{opacity:0;transform:translateY(14px)}
 .intro-play .sky-layer{animation:crumbleSkyIn 1.15s ease both}
 .intro-play .topbar{animation:crumbleFadeIn .7s ease .05s both}
@@ -178,7 +172,6 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 .intro-play .hero-logo{animation:crumbleLogoIn .75s cubic-bezier(.22,.8,.32,1) .18s both}
 .intro-play .hero h1{animation:crumbleRiseIn .85s cubic-bezier(.22,.8,.32,1) .32s both}
 .intro-play .hero p{animation:crumbleRiseIn .85s cubic-bezier(.22,.8,.32,1) .50s both}
-.intro-play .hero .ca-pill{animation:crumbleRiseIn .85s cubic-bezier(.22,.8,.32,1) .58s both}
 .intro-play #win-terminal{animation:crumbleRiseIn .9s cubic-bezier(.22,.8,.32,1) .66s both}
 .intro-play #win-browser{animation:crumbleRiseIn .9s cubic-bezier(.22,.8,.32,1) .80s both}
 .intro-play #win-chart{animation:crumbleRiseIn .9s cubic-bezier(.22,.8,.32,1) .94s both}
@@ -189,12 +182,11 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 .intro-play .ext-btn{animation:crumbleFadeIn .7s ease 1.28s both}
 .result-card.show{animation:crumbleRiseSoft .5s cubic-bezier(.22,.8,.32,1) both}
 @media (prefers-reduced-motion: reduce){
-  .intro-play .sky-layer,.intro-play .topbar,.intro-play .dock,.intro-play .hero-logo,.intro-play .hero p,.intro-play .hero h1,.intro-play .hero .ca-pill,.intro-play #win-terminal,.intro-play #win-browser,.intro-play #win-chart,.intro-play .carousel-dots,.intro-play .askbar,.intro-play .locpicker,.intro-play .bottombar,.intro-play .ext-btn{animation:crumbleFadeIn .45s ease both}
+  .intro-play .sky-layer,.intro-play .topbar,.intro-play .dock,.intro-play .hero-logo,.intro-play .hero p,.intro-play .hero h1,.intro-play #win-terminal,.intro-play #win-browser,.intro-play #win-chart,.intro-play .carousel-dots,.intro-play .askbar,.intro-play .locpicker,.intro-play .bottombar,.intro-play .ext-btn{animation:crumbleFadeIn .45s ease both}
   .intro-play .dock{animation-delay:.08s}
   .intro-play .hero-logo{animation-delay:.12s}
   .intro-play .hero h1{animation-delay:.18s}
   .intro-play .hero p{animation-delay:.24s}
-  .intro-play .hero .ca-pill{animation-delay:.30s}
   .intro-play #win-terminal{animation-delay:.30s}
   .intro-play #win-browser{animation-delay:.36s}
   .intro-play #win-chart{animation-delay:.42s}
@@ -443,11 +435,6 @@ body.light-mode .dock button:hover{background:rgba(255,255,255,.5);color:#0a2540
 body.light-mode .dock button.active{background:rgba(255,255,255,.68);border-color:rgba(10,37,64,.10);color:#0a2540}
 body.light-mode .hero h1{color:#0a2540;text-shadow:0 2px 22px rgba(255,255,255,.55)}
 body.light-mode .hero p{color:rgba(10,37,64,.88);text-shadow:0 1px 12px rgba(255,255,255,.6)}
-body.light-mode .ca-pill{background:rgba(255,255,255,.72);border-color:rgba(10,37,64,.14);color:#0a2540}
-body.light-mode .ca-label{color:rgba(10,37,64,.7)}
-body.light-mode .ca-addr{color:#0a2540}
-body.light-mode .ca-copy{background:#0a2540;color:#fff}
-body.light-mode .ca-copy:hover{background:#12283f}
 body.light-mode .win{background:rgba(255,255,255,.78);border-color:rgba(10,37,64,.10);color:#17334f;box-shadow:0 24px 50px rgba(30,70,120,.22), inset 0 1px 0 rgba(255,255,255,.8)}
 body.light-mode .win-head .wsub,body.light-mode .win-head .wagent{color:#5b7692}
 body.light-mode .ttable td{color:#33506e} body.light-mode .ttable td.coin{color:#0a2540}
@@ -604,11 +591,6 @@ body.light-mode .wallet-addr{color:#33506e}
         <img class="hero-logo" src="assets/logo.png" alt="Crumble logo" />
         <h1>Hello, my name is Crumble.</h1>
         <p>Hold, send and swap on Montra, and ask for things in plain words. Crumble only spends inside limits you set.</p>
-        <div class="ca-pill" id="caPill">
-          <span class="ca-label">CRUMBLE&nbsp;CA</span>
-          <a class="ca-addr" href="https://montramarkets.xyz/token/0xb037761f6f45a01697d3ea0f450cbc41f513199d" target="_blank" rel="noopener" title="0xb037761f6f45a01697d3ea0f450cbc41f513199d">0xb037…199d</a>
-          <button type="button" class="ca-copy" id="caCopy">Copy</button>
-        </div>
       </header>
 
       <div class="win-track" id="winTrack">
@@ -2023,19 +2005,6 @@ document.addEventListener("keydown", function (e) {
     ioSeen = true;
     if (document.visibilityState === "visible") start();
   }, 12000);
-})();
-</script>
-<script>
-(function(){
-  var btn=document.getElementById('caCopy');
-  if(!btn) return;
-  var ADDR='0xb037761f6f45a01697d3ea0f450cbc41f513199d';
-  btn.addEventListener('click',function(){
-    function done(){btn.textContent='Copied ✓';setTimeout(function(){btn.textContent='Copy';},1600);}
-    function fallback(){var ta=document.createElement('textarea');ta.value=ADDR;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(ta);}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ADDR).then(done,function(){fallback();});}
-    else fallback();
-  });
 })();
 </script>
 </body>
