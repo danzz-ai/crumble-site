@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Crumble Launchpad — Launches on Elysium</title>
+<meta name="description" content="Launch and trade tokens on Elysium (HYPE) via Montra. Live token feed, charts, trades and holder bubbles — by Crumble." />
+<link rel="icon" href="/assets/crumble-logo-blue.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#101828; --muted:#667085; --line:#e7e9ee; --bg:#f6f7f9; --card:#fff;
+  --green:#16a34a; --green-d:#15803d; --blue:#2563eb; --red:#dc2626;
+  --cyan:#06b6d4; --amber:#d97706;
+}
+html,body{margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.mono{font-family:"JetBrains Mono",monospace}
+.app{display:flex;min-height:100vh}
+/* ---- sidebar ---- */
+.sidebar{width:76px;flex:none;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px;position:sticky;top:0;height:100vh;z-index:20}
+.sidebar .logo{width:44px;height:46px;object-fit:contain;margin-bottom:10px}
+.side-btn{width:60px;padding:8px 2px;border:0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10px;font-weight:600}
+.side-btn .ic{font-size:19px;line-height:1}
+.side-btn:hover{background:#f1f5f9;color:var(--ink)}
+.side-btn.active{background:#eaf2ff;color:var(--blue)}
+.side-foot{margin-top:auto;font-size:9px;color:#98a2b3;text-align:center;line-height:1.4;padding:0 4px}
+/* ---- main ---- */
+.main{flex:1;min-width:0;padding:20px 28px 60px;max-width:1180px;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar h1{font-size:30px;margin:0;font-weight:800;letter-spacing:-.02em}
+.topbar .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 12px;height:42px;min-width:220px}
+.search input{border:0;outline:0;font:inherit;font-size:14px;width:100%;background:transparent}
+.btn{border:0;border-radius:12px;padding:0 18px;height:42px;font-weight:700;font-size:14px}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:var(--green-d)}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{background:#f1f5f9}
+.btn-blue{background:var(--blue);color:#fff}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.wallet-btn{display:flex;align-items:center;gap:8px;max-width:260px}
+.wallet-btn .addr{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wallet-btn .bal{color:var(--green-d);font-weight:700}
+/* ---- trending ---- */
+.section-t{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+.trend-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.trend-card{flex:0 0 230px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer}
+.trend-card:hover{border-color:#c7d2fe;box-shadow:0 4px 16px rgba(16,24,40,.06)}
+.trend-card .rank{font-size:11px;font-weight:800;color:var(--muted)}
+.trend-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+.trend-top .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trend-top .tk{color:var(--muted);font-size:12px}
+.trend-mc{font-size:19px;font-weight:800}
+.trend-chg{font-size:13px;font-weight:700}
+.up{color:var(--green)} .down{color:var(--red)}
+/* ---- controls ---- */
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.tabs{display:flex;gap:4px;background:#eceef1;border-radius:12px;padding:4px}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted)}
+.tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.controls select{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;padding:0 10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:#fff;padding:8px 12px;font-weight:700;font-size:13px;color:var(--muted)}
+.seg button.active{background:var(--ink);color:#fff}
+/* ---- token list ---- */
+.tok-list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tok-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}
+.tok-row:first-child{border-top:0}
+.tok-row:hover{background:#f8fafc}
+.tok-img{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,#3b82f6,#8b5cf6);overflow:hidden;position:relative}
+.tok-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tok-id{min-width:0;flex:1}
+.tok-id .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok-id .meta{color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok-col{text-align:right;flex:none}
+.tok-col .v{font-weight:700;font-size:14px}
+.tok-col .l{color:var(--muted);font-size:11px;margin-top:2px}
+.spark{width:90px;height:32px;flex:none}
+.pin-btn{border:1px solid var(--line);background:#fff;border-radius:9px;width:34px;height:34px;font-size:15px;flex:none}
+.pin-btn.on{background:#fef3c7;border-color:#fcd34d}
+.grid-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.grid-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer}
+.grid-card:hover{border-color:#c7d2fe}
+.showmore{display:block;margin:18px auto 0}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:12px 16px;font-size:14px;margin:12px 0}
+.loading{padding:30px;text-align:center;color:var(--muted)}
+/* ---- detail ---- */
+.back{border:0;background:transparent;color:var(--blue);font-weight:700;font-size:14px;padding:6px 0}
+.det-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+.det-head .tok-img{width:64px;height:64px;font-size:22px;border-radius:16px}
+.det-head h2{margin:0;font-size:26px}
+.det-head .tk{color:var(--muted);font-weight:700}
+.det-meta{color:var(--muted);font-size:13px;display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 16px}
+.det-meta b{color:var(--ink)}
+.addr-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:12px}
+.addr-pill button{border:0;background:transparent;color:var(--blue);font-weight:700;padding:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.tf-row{display:flex;gap:6px;margin-bottom:10px}
+.tf-row button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px}
+.tf-row button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+#chart{width:100%;height:260px;display:block}
+.figures{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fig{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig .l{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.fig .v{font-size:16px;font-weight:800;margin-top:4px;word-break:break-all}
+.fig .s{font-size:12px;color:var(--muted);margin-top:2px}
+.dtabs{display:flex;gap:4px;background:#eceef1;border-radius:12px;padding:4px;width:max-content;margin-bottom:12px}
+.dtab{border:0;background:transparent;padding:8px 16px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted)}
+.dtab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+table.trades{width:100%;border-collapse:collapse;font-size:13px}
+table.trades th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px;border-bottom:1px solid var(--line)}
+table.trades td{padding:9px 8px;border-bottom:1px solid #f1f2f4;white-space:nowrap}
+.side-buy{color:var(--green);font-weight:800}
+.side-sell{color:var(--red);font-weight:800}
+.dev-flag{background:#fef3c7;color:#92400e;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
+#bubbles{width:100%;height:420px;display:block;background:#0b1020;border-radius:12px;cursor:crosshair}
+.bubble-info{font-size:13px;color:var(--muted);margin-top:8px;min-height:20px}
+.bubble-info b{color:var(--ink)}
+/* ---- modal ---- */
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.55);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow-y:auto}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 4px;font-size:20px}
+.modal .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;background:#fff}
+.field textarea{min-height:70px;resize:vertical}
+.field .hint{font-size:12px;color:var(--muted);margin-top:4px}
+.fee-box{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin:12px 0}
+.fee-box .row{display:flex;justify-content:space-between;padding:3px 0}
+.fee-box .row b{font-weight:700}
+.modal .actions{display:flex;gap:10px;margin-top:16px}
+.modal .actions .btn{flex:1}
+.wallet-opt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer;background:#fff;width:100%;text-align:left}
+.wallet-opt:hover:not(:disabled){border-color:#c7d2fe}
+.wallet-opt:disabled{opacity:.55;cursor:not-allowed}
+.wallet-opt .nm{font-weight:700;font-size:14px}
+.wallet-opt .ds{font-size:12px;color:var(--muted)}
+.wallet-opt .tag{margin-left:auto;font-size:11px;font-weight:800;color:var(--blue);background:#eff6ff;border-radius:6px;padding:3px 8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#101828;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none;max-width:90vw}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .l{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.stat .v{font-size:20px;font-weight:800;margin-top:4px}
+@media (max-width:760px){
+  .sidebar{width:60px}
+  .side-btn span.tx{display:none}
+  .main{padding:14px 14px 50px}
+  .topbar h1{font-size:24px}
+  .search{min-width:0;flex:1}
+  .spark{display:none}
+  .tok-col.hide-m{display:none}
+  #bubbles{height:320px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <img class="logo" src="/assets/crumble-logo-blue.png" alt="Crumble" />
+    <button class="side-btn active" data-nav="launches" title="Launches"><span class="ic">🚀</span><span class="tx">Launches</span></button>
+    <button class="side-btn" data-nav="create" title="Launch a token"><span class="ic">＋</span><span class="tx">Create</span></button>
+    <button class="side-btn" data-nav="analytics" title="Analytics"><span class="ic">📊</span><span class="tx">Analytics</span></button>
+    <button class="side-btn" data-nav="desk" title="Back to crumble.live"><span class="ic">🐰</span><span class="tx">Desk</span></button>
+    <div class="side-foot">Crumble<br/>Launchpad<br/>Elysium · HYPE</div>
+  </aside>
+
+  <main class="main">
+    <!-- ============ LIST VIEW ============ -->
+    <div id="view-list">
+      <div class="topbar">
+        <div>
+          <h1>Launches</h1>
+          <div class="sub">Tokens launching on Elysium via Montra — live data, server-side.</div>
+        </div>
+        <label class="search">🔍 <input id="search" type="search" placeholder="Search name, ticker or address…" autocomplete="off" /></label>
+        <button class="btn btn-green" id="btn-launch-top">＋ Launch a token</button>
+        <button class="btn btn-ghost wallet-btn" id="btn-wallet"><span>🔗</span><span class="addr">Connect wallet</span></button>
+      </div>
+
+      <div id="list-error"></div>
+
+      <div class="section-t">🔥 Trending</div>
+      <div class="trend-row" id="trend-row"><div class="loading">Loading trending…</div></div>
+
+      <div class="controls">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-sort="mcap">Market cap</button>
+          <button class="tab" data-sort="new">New</button>
+          <button class="tab" data-sort="volume">Active</button>
+          <button class="tab" data-sort="progress">Near graduation</button>
+          <button class="tab" data-sort="graduated">Graduated</button>
+        </div>
+        <select id="pair-select" title="Pair asset">
+          <option value="HYPE">Pair: HYPE</option>
+        </select>
+        <div class="seg" id="view-seg">
+          <button class="active" data-view="list">☰ List</button>
+          <button data-view="grid">▦ Grid</button>
+        </div>
+      </div>
+
+      <div id="list-wrap"><div class="tok-list" id="tok-list"><div class="loading">Loading launches…</div></div></div>
+      <button class="btn btn-ghost showmore" id="btn-more">Show more</button>
+    </div>
+
+    <!-- ============ DETAIL VIEW ============ -->
+    <div id="view-detail" style="display:none">
+      <button class="back" id="btn-back">← All launches</button>
+      <div id="detail-error"></div>
+      <div id="detail-body"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ LAUNCH MODAL ============ -->
+<div class="overlay" id="launch-overlay">
+  <div class="modal">
+    <h3>Launch a token</h3>
+    <div class="sub">One transaction creates your token, its Uniswap v4 pool and your optional first buy — on Elysium, gas in HYPE. Launched through Crumble with builder code <b>gblox</b>.</div>
+    <div id="launch-fee-box" class="fee-box"><div class="row"><span>Reading the factory on-chain…</span></div></div>
+    <div class="field"><label>Name</label><input id="f-name" maxlength="60" placeholder="e.g. Crumble" /></div>
+    <div class="field"><label>Symbol / ticker</label><input id="f-symbol" maxlength="12" placeholder="e.g. CRUMB" /></div>
+    <div class="field"><label>Image URL</label><input id="f-image" placeholder="https://… or ipfs://…" /><div class="hint">A direct link to a square image (PNG/JPG). This becomes the token's logo.</div></div>
+    <div class="field"><label>Description</label><textarea id="f-desc" maxlength="500" placeholder="What is this token?"></textarea></div>
+    <div class="field"><label>Website (optional)</label><input id="f-website" placeholder="https://…" /></div>
+    <div class="field"><label>X / Twitter (optional)</label><input id="f-twitter" placeholder="https://x.com/…" /></div>
+    <div class="field"><label>Telegram (optional)</label><input id="f-telegram" placeholder="https://t.me/…" /></div>
+    <div class="field"><label>Supply (tokens)</label><input id="f-supply" value="1000000000" inputmode="numeric" /><div class="hint">1 billion to 1 quadrillion whole tokens. Default 1,000,000,000.</div></div>
+    <div class="field"><label>First buy (HYPE) — optional</label><input id="f-firstbuy" value="0" inputmode="decimal" /><div class="hint">Your own buy inside the same launch transaction, before anyone else can trade. 0 = no first buy.</div></div>
+    <div class="field"><label>Slippage for the first buy</label>
+      <select id="f-slippage"><option value="0.01">1% (recommended)</option><option value="0.02">2%</option><option value="0.005">0.5%</option></select>
+    </div>
+    <div id="launch-est" class="fee-box" style="display:none"></div>
+    <div id="launch-error" class="err" style="display:none"></div>
+    <div id="launch-status" class="fee-box" style="display:none"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="btn-launch-cancel">Cancel</button>
+      <button class="btn btn-green" id="btn-launch-go">Launch token</button>
+    </div>
+    <div class="hint" style="margin-top:10px;font-size:12px;color:var(--muted)">You sign once in your own wallet. The token, pool and first buy happen in that one transaction — if any step fails, everything reverts. No private key ever touches this page.</div>
+  </div>
+</div>
+
+<!-- ============ WALLET MODAL ============ -->
+<div class="overlay" id="wallet-overlay">
+  <div class="modal">
+    <h3>Connect wallet</h3>
+    <div class="sub">Connect to launch tokens on Elysium (chain 99901, gas HYPE). Your wallet will be asked to switch to Elysium.</div>
+    <div id="wallet-list"></div>
+    <button class="wallet-opt" disabled>
+      <span style="font-size:20px">🔗</span>
+      <span><span class="nm">WalletConnect</span><br/><span class="ds">QR / deep link for MetaMask, OKX, Rabby, Coinbase, Trust, Bitget, Phantom</span></span>
+      <span class="tag">NEEDS PROJECT ID</span>
+    </button>
+    <div class="hint" style="font-size:12px;color:var(--muted)">WalletConnect needs a WalletConnect Cloud project ID — Danz has not created one yet. Injected wallets (MetaMask, Rabby, OKX, etc.) work now.</div>
+    <div class="actions"><button class="btn btn-ghost" id="btn-wallet-close" style="flex:1">Close</button></div>
+  </div>
+</div>
+
+<!-- ============ ANALYTICS MODAL ============ -->
+<div class="overlay" id="stats-overlay">
+  <div class="modal">
+    <h3>Montra analytics</h3>
+    <div class="sub">Live totals from the Montra public API.</div>
+    <div id="stats-body"><div class="loading">Loading…</div></div>
+    <div class="actions"><button class="btn btn-ghost" id="btn-stats-close" style="flex:1">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ================= config ================= */
+const FACTORY = "0x38d3ef3a06d18fa3286fb5deafe611be725fcd15";
+const CHAIN_ID = 99901;
+const CHAIN_HEX = "0x1863d";
+const MONTRA_TOKEN_URL = "https://montramarkets.xyz/token/";
+const WALLETCONNECT_PROJECT_ID = ""; // empty = not configured; needs a WalletConnect Cloud project ID from Danz
+const GBLOX_SUFFIX = "0x67626c6f78" + "05" + "00" + "80218021802180218021802180218021"; // "gblox" ERC-8021 suffix
+const FACTORY_ABI = [{"type":"event","name":"TokenLaunched","inputs":[{"name":"token","type":"address","indexed":true},{"name":"creator","type":"address","indexed":true},{"name":"poolId","type":"bytes32","indexed":true},{"name":"configId","type":"uint256","indexed":false},{"name":"quote","type":"address","indexed":false},{"name":"quoteIsCurrency0","type":"bool","indexed":false},{"name":"supply","type":"uint256","indexed":false},{"name":"startTick","type":"int24","indexed":false},{"name":"feeRecipient","type":"address","indexed":false},{"name":"feeLocked","type":"bool","indexed":false},{"name":"firstBuyIn","type":"uint256","indexed":false},{"name":"firstBuyOut","type":"uint256","indexed":false}],"anonymous":false},{"type":"function","name":"launch","inputs":[{"name":"p","type":"tuple","internalType":"struct LaunchFactory.LaunchParams","components":[{"name":"name","type":"string"},{"name":"symbol","type":"string"},{"name":"metadataURI","type":"string"},{"name":"profile","type":"tuple","internalType":"struct LaunchToken.Profile","components":[{"name":"logo","type":"string"},{"name":"description","type":"string"},{"name":"socials","type":"tuple","internalType":"struct LaunchToken.Socials","components":[{"name":"telegram","type":"string"},{"name":"twitter","type":"string"},{"name":"discord","type":"string"},{"name":"website","type":"string"},{"name":"extra","type":"string"}]}]},{"name":"configId","type":"uint256"},{"name":"supply","type":"uint256"},{"name":"salt","type":"bytes32"},{"name":"feeRecipients","type":"address[]"},{"name":"feeShares","type":"uint16[]"},{"name":"firstBuyAmount","type":"uint256"},{"name":"firstBuyMinOut","type":"uint256"},{"name":"permit","type":"tuple","internalType":"struct LaunchFactory.Permit","components":[{"name":"deadline","type":"uint256"},{"name":"v","type":"uint8"},{"name":"r","type":"bytes32"},{"name":"s","type":"bytes32"}]}]}],"outputs":[{"name":"token","type":"address"},{"name":"poolId","type":"bytes32"}],"stateMutability":"payable"}];
+
+/* ================= helpers ================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(t._h);
+  t._h = setTimeout(() => (t.style.display = "none"), 3200);
+}
+function shortAddr(a) { return a ? a.slice(0, 6) + "…" + a.slice(-4) : ""; }
+function fmtUsd(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return "—";
+  if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+  if (n >= 1) return "$" + n.toFixed(2);
+  return "$" + n.toFixed(4);
+}
+function fmtNum(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return "—";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(Math.round(n * 100) / 100);
+}
+function fmtAge(ms) {
+  if (!ms) return "—";
+  const s = Math.max(0, (Date.now() - ms) / 1000);
+  if (s < 60) return Math.floor(s) + "s";
+  if (s < 3600) return Math.floor(s / 60) + "m";
+  if (s < 86400) return Math.floor(s / 3600) + "h";
+  return Math.floor(s / 86400) + "d";
+}
+function fmtTime(ms) {
+  return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+function fmtPct(v) {
+  if (v === null || v === undefined || !isFinite(Number(v))) return "—";
+  const n = Number(v);
+  return (n >= 0 ? "+" : "") + n.toFixed(1) + "%";
+}
+function chgLabel(t) {
+  if (t.change24hPct === null || t.change24hPct === undefined) return "—";
+  return (t.changeHours && t.changeHours >= 24) ? "24h" : (t.changeHours ? t.changeHours + "h" : "24h");
+}
+function ipfsToHttp(u) {
+  if (!u) return "";
+  if (u.startsWith("ipfs://")) return "https://ipfs.filebase.io/ipfs/" + u.slice(7);
+  return u;
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+async function getJson(url) {
+  const r = await fetch(url);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+function sparkSvg(spark, chg) {
+  if (!spark || spark.length < 2) return '<svg class="spark" viewBox="0 0 90 32"><line x1="0" y1="16" x2="90" y2="16" stroke="#e7e9ee" stroke-width="1"/></svg>';
+  const min = Math.min.apply(null, spark), max = Math.max.apply(null, spark);
+  const range = max - min || 1;
+  const pts = spark.map((v, i) => ((i / (spark.length - 1)) * 88 + 1).toFixed(1) + "," + (30 - ((v - min) / range) * 28).toFixed(1)).join(" ");
+  const color = (chg === null || chg === undefined) ? "#667085" : chg >= 0 ? "#16a34a" : "#dc2626";
+  return '<svg class="spark" viewBox="0 0 90 32"><polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+function tokenImgHtml(t, size) {
+  const letter = esc((t.symbol || t.name || "?").slice(0, 1).toUpperCase());
+  const img = t.imageUrl
+    ? '<img src="' + esc(ipfsToHttp(t.imageUrl)) + '" alt="" loading="lazy" onerror="this.remove()" />'
+    : "";
+  return '<div class="tok-img">' + letter + img + "</div>";
+}
+
+/* ================= state ================= */
+const state = {
+  sort: "mcap", page: 1, view: "list", q: "",
+  tokens: [], total: 0, pages: 1, loading: false,
+  pins: JSON.parse(localStorage.getItem("crumble-launchpad-pins") || "[]"),
+  factory: null, wallet: null, detailAddr: null, detail: null,
+  tradesTimer: null, chartInterval: "5m", bubbles: [],
+};
+function savePins() { localStorage.setItem("crumble-launchpad-pins", JSON.stringify(state.pins)); }
+function isPinned(a) { return state.pins.includes(a.toLowerCase()); }
+function togglePin(a) {
+  const k = a.toLowerCase();
+  state.pins = isPinned(k) ? state.pins.filter((x) => x !== k) : state.pins.concat([k]);
+  savePins();
+  renderList();
+}
+
+/* ================= trending ================= */
+async function loadTrending() {
+  try {
+    const j = await getJson("/api/launchpad-tokens?sort=trending&limit=10");
+    const el = $("#trend-row");
+    if (!j.tokens.length) { el.innerHTML = '<div class="empty">No trending tokens right now.</div>'; return; }
+    el.innerHTML = j.tokens.map((t, i) => {
+      const chg = t.change24hPct;
+      return '<div class="trend-card" data-addr="' + t.address + '">' +
+        '<div class="rank">#' + (i + 1) + " TRENDING</div>" +
+        '<div class="trend-top">' + tokenImgHtml(t) +
+          '<div style="min-width:0"><div class="nm">' + esc(t.name) + '</div><div class="tk">' + esc(t.symbol) + ' · ' + fmtAge(t.launchedAt) + "</div></div></div>" +
+        '<div class="trend-mc">' + fmtUsd(t.marketCapUsd) + '</div>' +
+        '<div class="trend-chg ' + (chg >= 0 ? "up" : "down") + '">' + fmtPct(chg) + " · " + chgLabel(t) + "</div>" +
+      "</div>";
+    }).join("");
+    el.querySelectorAll(".trend-card").forEach((c) =>
+      c.addEventListener("click", () => openDetail(c.dataset.addr)));
+  } catch (e) {
+    $("#trend-row").innerHTML = '<div class="empty">Trending failed to load: ' + esc(e.message) + "</div>";
+  }
+}
+
+/* ================= token list ================= */
+async function loadList(reset) {
+  if (state.loading) return;
+  state.loading = true;
+  if (reset) { state.page = 1; state.tokens = []; }
+  const wrap = $("#tok-list");
+  if (reset) wrap.innerHTML = '<div class="loading">Loading launches…</div>';
+  $("#list-error").innerHTML = "";
+  try {
+    const q = state.q ? "&q=" + encodeURIComponent(state.q) : "";
+    const j = await getJson("/api/launchpad-tokens?sort=" + state.sort + "&limit=30&page=" + state.page + q);
+    state.total = j.total; state.pages = j.pages;
+    state.tokens = reset ? j.tokens : state.tokens.concat(j.tokens);
+    renderList();
+    $("#btn-more").style.display = state.page < state.pages ? "" : "none";
+  } catch (e) {
+    $("#list-error").innerHTML = '<div class="err">Could not load launches: ' + esc(e.message) + "</div>";
+    if (reset) wrap.innerHTML = "";
+  } finally {
+    state.loading = false;
+  }
+}
+function sortedTokens() {
+  const pinned = state.tokens.filter((t) => isPinned(t.address));
+  const rest = state.tokens.filter((t) => !isPinned(t.address));
+  return pinned.concat(rest);
+}
+function rowHtml(t) {
+  const chg = t.change24hPct;
+  const pin = isPinned(t.address);
+  return '<div class="tok-row" data-addr="' + t.address + '">' +
+    tokenImgHtml(t) +
+    '<div class="tok-id"><div class="nm">' + esc(t.name) + " · " + esc(t.symbol) + (pin ? " 📌" : "") + '</div>' +
+    '<div class="meta">' + shortAddr(t.creator) + " · HYPE · " + fmtAge(t.launchedAt) + " · " + fmtNum(t.holders) + " holders · " + fmtNum(t.swaps) + " swaps</div></div>" +
+    sparkSvg(t.spark, chg) +
+    '<div class="tok-col"><div class="v">' + fmtUsd(t.marketCapUsd) + '</div><div class="l">market cap</div></div>' +
+    '<div class="tok-col"><div class="v ' + (chg >= 0 ? "up" : "down") + '">' + fmtPct(chg) + '</div><div class="l">' + chgLabel(t) + "</div></div>" +
+    '<button class="pin-btn' + (pin ? " on" : "") + '" data-pin="' + t.address + '" title="Pin">📌</button>' +
+  "</div>";
+}
+function gridHtml(t) {
+  const chg = t.change24hPct;
+  const pin = isPinned(t.address);
+  return '<div class="grid-card" data-addr="' + t.address + '">' +
+    '<div style="display:flex;align-items:center;gap:10px">' + tokenImgHtml(t) +
+    '<div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.name) + (pin ? " 📌" : "") + '</div>' +
+    '<div style="color:var(--muted);font-size:12px">' + esc(t.symbol) + " · " + fmtAge(t.launchedAt) + "</div></div></div>" +
+    '<div style="display:flex;justify-content:space-between;margin-top:12px"><div><div style="font-weight:800">' + fmtUsd(t.marketCapUsd) + '</div><div style="color:var(--muted);font-size:11px">market cap</div></div>' +
+    '<div style="text-align:right"><div class="v ' + (chg >= 0 ? "up" : "down") + '" style="font-weight:700">' + fmtPct(chg) + '</div><div style="color:var(--muted);font-size:11px">' + chgLabel(t) + "</div></div></div>" +
+    '<div style="margin-top:10px">' + sparkSvg(t.spark, chg) + "</div>" +
+  "</div>";
+}
+function renderList() {
+  const wrap = $("#list-wrap");
+  const tokens = sortedTokens();
+  if (!tokens.length) {
+    wrap.innerHTML = '<div class="tok-list"><div class="empty">No tokens found.</div></div>';
+    return;
+  }
+  if (state.view === "grid") {
+    wrap.innerHTML = '<div class="grid-wrap">' + tokens.map(gridHtml).join("") + "</div>";
+  } else {
+    wrap.innerHTML = '<div class="tok-list" id="tok-list">' + tokens.map(rowHtml).join("") + "</div>";
+  }
+  wrap.querySelectorAll("[data-addr]").forEach((el) =>
+    el.addEventListener("click", (ev) => {
+      if (ev.target.closest("[data-pin]")) return;
+      openDetail(el.dataset.addr);
+    }));
+  wrap.querySelectorAll("[data-pin]").forEach((b) =>
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); togglePin(b.dataset.pin); }));
+}
+
+/* ================= list controls ================= */
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest(".tab");
+  if (!b) return;
+  $$("#tabs .tab").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.sort = b.dataset.sort;
+  loadList(true);
+});
+$("#view-seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $$("#view-seg button").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  state.view = b.dataset.view;
+  renderList();
+});
+$("#btn-more").addEventListener("click", () => { state.page += 1; loadList(false); });
+let searchTimer = null;
+$("#search").addEventListener("input", (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { state.q = e.target.value.trim(); loadList(true); }, 450);
+});
+$$(".side-btn").forEach((b) => b.addEventListener("click", () => {
+  const nav = b.dataset.nav;
+  $$(".side-btn").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  if (nav === "launches") { location.hash = ""; showList(); }
+  if (nav === "create") openLaunchModal();
+  if (nav === "analytics") openStats();
+  if (nav === "desk") location.href = "/";
+}));
+$("#btn-launch-top").addEventListener("click", openLaunchModal);
+</script>
+<script>
+"use strict";
+/* ================= detail view ================= */
+function showList() {
+  clearInterval(state.tradesTimer);
+  state.detailAddr = null; state.detail = null;
+  $("#view-detail").style.display = "none";
+  $("#view-list").style.display = "";
+}
+function openDetail(addr) {
+  location.hash = "#/token/" + addr;
+}
+async function loadDetail(addr, interval) {
+  clearInterval(state.tradesTimer);
+  state.detailAddr = addr;
+  state.chartInterval = interval || state.chartInterval || "5m";
+  $("#view-list").style.display = "none";
+  $("#view-detail").style.display = "";
+  $("#detail-body").innerHTML = '<div class="loading">Loading token…</div>';
+  $("#detail-error").innerHTML = "";
+  try {
+    const j = await getJson("/api/launchpad-token?address=" + addr + "&interval=" + state.chartInterval);
+    state.detail = j.token;
+    renderDetail(j);
+    loadTrades(addr, true);
+    state.tradesTimer = setInterval(() => { if (state.detailAddr === addr) loadTrades(addr, false); }, 15000);
+  } catch (e) {
+    $("#detail-error").innerHTML = '<div class="err">Could not load this token: ' + esc(e.message) + "</div>";
+    $("#detail-body").innerHTML = "";
+  }
+}
+function gradLabel(t) {
+  if (!t || !t.graduation) return "—";
+  const g = t.graduation;
+  const stage = g.stage || "—";
+  const pct = g.progressBps != null ? (g.progressBps / 100).toFixed(1) + "%" : "";
+  return stage + (pct ? " · " + pct : "");
+}
+function renderDetail(j) {
+  const t = j.token;
+  const candles = j.candles || [];
+  const chg = candles.length >= 2
+    ? ((candles[candles.length - 1].close - candles[0].open) / candles[0].open) * 100
+    : null;
+  const fee = t.totalFeePips != null ? (t.totalFeePips / 10000).toFixed(2) + "%" : "—";
+  const mc = t.marketCapUsd != null ? fmtUsd(t.marketCapUsd) : (t.marketCap ? fmtNum(Number(t.marketCap)) + " HYPE" : "—");
+  const creatorEarned = t.stats && t.stats.creatorFees
+    ? fmtNum(Number(BigInt(t.stats.creatorFees)) / 1e18) + " HYPE" : "—";
+  const graduated = t.graduation && t.graduation.graduatedAt
+    ? new Date(t.graduation.graduatedAt).toLocaleString() : "Not yet";
+  $("#detail-body").innerHTML =
+    '<div class="det-head">' + tokenImgHtml(t) +
+      '<div><h2>' + esc(t.name) + ' <span class="tk">' + esc(t.symbol) + '</span></h2>' +
+      '<div style="color:var(--muted);font-size:13px">Pair: HYPE · Fee ' + fee + ' · Launched ' + fmtAge(t.launchedAt) + ' ago</div></div>' +
+      '<div style="margin-left:auto;display:flex;gap:8px">' +
+        '<button class="btn btn-ghost" id="det-pin">' + (isPinned(t.address) ? "📌 Pinned" : "📌 Pin") + '</button>' +
+        '<a class="btn btn-blue" style="display:inline-flex;align-items:center" href="' + MONTRA_TOKEN_URL + t.address + '" target="_blank" rel="noopener">Trade on Montra ↗</a>' +
+      '</div></div>' +
+    '<div class="det-meta">' +
+      '<span>Creator <b>' + shortAddr(t.creator) + '</b></span>' +
+      '<span>Price <b>' + (t.price ? Number(t.price).toExponential(3) + " HYPE" : "—") + (t.priceUsd ? " ($" + Number(t.priceUsd).toExponential(2) + ")" : "") + '</b></span>' +
+      '<span>Market cap <b>' + mc + '</b></span>' +
+      '<span>Change <b class="' + (chg >= 0 ? "up" : "down") + '">' + fmtPct(chg) + "</b></span>" +
+      '<span class="addr-pill"><span class="mono">' + shortAddr(t.address) + '</span>' +
+      '<button data-copy="' + t.address + '">Copy</button>' +
+      '<a href="' + MONTRA_TOKEN_URL + t.address + '" target="_blank" rel="noopener">Explorer ↗</a></span>' +
+    "</div>" +
+    '<div class="card"><div class="tf-row" id="tf-row">' +
+      ["5m", "15m", "1h", "1d"].map((iv) => '<button data-tf="' + iv + '" class="' + (state.chartInterval === iv ? "active" : "") + '">' + iv + "</button>").join("") +
+      '</div><canvas id="chart"></canvas><div id="chart-tip" style="font-size:12px;color:var(--muted);margin-top:6px">Hover the chart for a price.</div></div>' +
+    '<div class="card"><div class="section-t" style="margin-top:0">Figures</div><div class="figures">' +
+      fig("Market cap", mc, t.marketCapUsd != null ? "" : "in HYPE") +
+      fig("Holders", fmtNum(t.holders), "") +
+      fig("Trades", fmtNum(t.swaps), "") +
+      fig("Supply", t.supplyTokens != null ? fmtNum(t.supplyTokens) : "—", "") +
+      fig("Creator earned", creatorEarned, "from pool fees") +
+      fig("Curve / pool", gradLabel(t), t.lpLine && t.lpLine.progressBps != null ? "LP line " + (t.lpLine.progressBps / 100).toFixed(1) + "%" : "") +
+      fig("Launched", t.launchedAt ? new Date(t.launchedAt).toLocaleString() : "—", "") +
+      fig("Graduated", graduated, "") +
+    "</div></div>" +
+    (t.description ? '<div class="card"><div class="section-t" style="margin-top:0">About</div><div style="font-size:14px;line-height:1.6;white-space:pre-wrap">' + esc(t.description) + "</div>" +
+      '<div style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:13px">' +
+      (t.website ? '<a href="' + esc(t.website) + '" target="_blank" rel="noopener">Website ↗</a>' : "") +
+      (t.twitter ? '<a href="' + esc(t.twitter) + '" target="_blank" rel="noopener">X ↗</a>' : "") +
+      (t.telegram ? '<a href="' + esc(t.telegram) + '" target="_blank" rel="noopener">Telegram ↗</a>' : "") +
+      "</div></div>" : "") +
+    '<div class="card"><div class="dtabs">' +
+      '<button class="dtab active" data-dtab="trades">Live Trades</button>' +
+      '<button class="dtab" data-dtab="holders">Holders · Bubble map</button>' +
+      '</div>' +
+      '<div id="dtab-trades"><div class="loading">Loading trades…</div></div>' +
+      '<div id="dtab-holders" style="display:none"><div class="loading">Loading holders…</div></div>' +
+    "</div>";
+  $("#det-pin").addEventListener("click", () => { togglePin(t.address); $("#det-pin").textContent = isPinned(t.address) ? "📌 Pinned" : "📌 Pin"; });
+  $$("#detail-body [data-copy]").forEach((b) => b.addEventListener("click", () => {
+    navigator.clipboard.writeText(b.dataset.copy).then(() => toast("Address copied")).catch(() => toast(b.dataset.copy));
+  }));
+  $$("#tf-row button").forEach((b) => b.addEventListener("click", () => loadDetail(t.address, b.dataset.tf)));
+  $$("#detail-body [data-dtab]").forEach((b) => b.addEventListener("click", () => {
+    $$("#detail-body [data-dtab]").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    $("#dtab-trades").style.display = b.dataset.dtab === "trades" ? "" : "none";
+    $("#dtab-holders").style.display = b.dataset.dtab === "holders" ? "" : "none";
+    if (b.dataset.dtab === "holders") loadHolders(t.address);
+  }));
+  drawChart(candles);
+}
+function fig(l, v, s) {
+  return '<div class="fig"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + "</div>" + (s ? '<div class="s">' + esc(s) + "</div>" : "") + "</div>";
+}
+
+/* ================= chart ================= */
+function drawChart(candles) {
+  const cv = $("#chart");
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = 260;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  if (!candles || candles.length < 2) {
+    ctx.fillStyle = "#667085"; ctx.font = "14px sans-serif";
+    ctx.fillText("Not enough price history yet.", 12, 30);
+    return;
+  }
+  const closes = candles.map((c) => c.close);
+  const min = Math.min.apply(null, closes), max = Math.max.apply(null, closes);
+  const range = max - min || 1;
+  const x = (i) => (i / (closes.length - 1)) * (w - 16) + 8;
+  const y = (v) => h - 24 - ((v - min) / range) * (h - 48);
+  const up = closes[closes.length - 1] >= closes[0];
+  const col = up ? "#16a34a" : "#dc2626";
+  // fill
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, up ? "rgba(22,163,74,.18)" : "rgba(220,38,38,.18)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.beginPath();
+  ctx.moveTo(x(0), y(closes[0]));
+  closes.forEach((v, i) => ctx.lineTo(x(i), y(v)));
+  ctx.lineTo(x(closes.length - 1), h - 16);
+  ctx.lineTo(x(0), h - 16);
+  ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  // line
+  ctx.beginPath();
+  closes.forEach((v, i) => (i === 0 ? ctx.moveTo(x(i), y(v)) : ctx.lineTo(x(i), y(v))));
+  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+  // min/max labels
+  ctx.fillStyle = "#667085"; ctx.font = "11px sans-serif";
+  ctx.fillText("High " + max.toExponential(3), 8, 14);
+  ctx.fillText("Low " + min.toExponential(3), 8, h - 4);
+  cv.onmousemove = (ev) => {
+    const r = cv.getBoundingClientRect();
+    const i = Math.max(0, Math.min(closes.length - 1, Math.round(((ev.clientX - r.left - 8) / (w - 16)) * (closes.length - 1))));
+    const c = candles[i];
+    $("#chart-tip").textContent = new Date(c.t).toLocaleString() + " — price " + c.close.toExponential(4) + " HYPE · " + c.trades + " trades";
+    drawChart(candles);
+    const ctx2 = cv.getContext("2d");
+    const dpr2 = window.devicePixelRatio || 1;
+    ctx2.save(); ctx2.scale(dpr2, dpr2);
+    ctx2.beginPath(); ctx2.arc(x(i), y(c.close), 4, 0, Math.PI * 2);
+    ctx2.fillStyle = col; ctx2.fill();
+    ctx2.restore();
+  };
+}
+
+/* ================= live trades ================= */
+async function loadTrades(addr, first) {
+  const box = $("#dtab-trades");
+  if (!box || state.detailAddr !== addr) return;
+  try {
+    const j = await getJson("/api/launchpad-trades?address=" + addr + "&limit=50");
+    const t = state.detail;
+    const quoteUsd = t ? t.quoteUsd : null;
+    const supply = t && t.supplyTokens ? t.supplyTokens : 1e9;
+    const creator = t ? t.creator : "";
+    if (!j.trades.length) { box.innerHTML = '<div class="empty">No trades yet.</div>'; return; }
+    box.innerHTML = '<div style="overflow-x:auto"><table class="trades"><thead><tr>' +
+      "<th>Time</th><th>Side</th><th>Price</th><th>MC at trade</th><th>Value</th><th>Amount</th><th>Trader</th><th>Tx</th>" +
+      "</tr></thead><tbody>" + j.trades.map((tr) => {
+        const price = Number(tr.price);
+        const mcUsd = price && quoteUsd ? price * supply * quoteUsd : null;
+        const valHype = Number(BigInt(tr.quoteAmount)) / 1e18;
+        const amtTok = Number(BigInt(tr.tokenAmount)) / 1e18;
+        const isDev = creator && tr.sender.toLowerCase() === creator.toLowerCase();
+        return "<tr>" +
+          "<td>" + fmtTime(tr.t) + "</td>" +
+          '<td class="' + (tr.isBuy ? "side-buy" : "side-sell") + '">' + (tr.isBuy ? "BUY" : "SELL") + "</td>" +
+          "<td>" + (price ? price.toExponential(3) + " HYPE" : "—") + "</td>" +
+          "<td>" + (mcUsd ? fmtUsd(mcUsd) : "—") + "</td>" +
+          "<td>" + valHype.toFixed(4) + " HYPE" + (quoteUsd ? " ($" + (valHype * quoteUsd).toFixed(2) + ")" : "") + "</td>" +
+          "<td>" + fmtNum(amtTok) + " tokens</td>" +
+          "<td>" + shortAddr(tr.sender) + (isDev ? '<span class="dev-flag">DEV</span>' : "") + "</td>" +
+          '<td><button class="pin-btn" style="width:auto;padding:0 8px" data-tx="' + tr.txHash + '">Copy tx</button></td>' +
+        "</tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<div style="font-size:12px;color:var(--muted);margin-top:8px">Auto-refreshes every 15s · source: Montra API (the Montra RPC returns no usable historical Swap logs).</div>';
+    box.querySelectorAll("[data-tx]").forEach((b) => b.addEventListener("click", () => {
+      navigator.clipboard.writeText(b.dataset.tx).then(() => toast("Tx hash copied")).catch(() => toast(b.dataset.tx));
+    }));
+  } catch (e) {
+    if (first) box.innerHTML = '<div class="err">Trades failed to load: ' + esc(e.message) + "</div>";
+  }
+}
+
+/* ================= bubble map ================= */
+async function loadHolders(addr) {
+  const box = $("#dtab-holders");
+  if (!box) return;
+  try {
+    const j = await getJson("/api/launchpad-holders?address=" + addr + "&limit=40");
+    const balls = [];
+    if (j.inPoolPct) balls.push({ label: "POOL", address: "Uniswap v4 pool (locked liquidity)", pct: j.inPoolPct, kind: "pool" });
+    if (j.burnedPct) balls.push({ label: "BURN", address: "Burned supply", pct: j.burnedPct, kind: "burn" });
+    (j.holders || []).forEach((h) => balls.push({
+      label: shortAddr(h.address), address: h.address, pct: h.pct,
+      kind: h.isCreator ? "creator" : "holder",
+    }));
+    state.bubbles = balls;
+    box.innerHTML = '<canvas id="bubbles"></canvas><div class="bubble-info" id="bubble-info">Hover a ball to see who holds it. POOL is the locked pool liquidity, BURN is burned supply. No holder-to-holder lines: the Montra RPC has no historical logs to draw them from.</div>' +
+      '<div style="font-size:12px;color:var(--muted);margin-top:4px">' + j.count + " holders · top 10 hold " + (j.top10Pct != null ? j.top10Pct.toFixed(1) + "%" : "—") + "</div>";
+    drawBubbles();
+  } catch (e) {
+    box.innerHTML = '<div class="err">Holders failed to load: ' + esc(e.message) + "</div>";
+  }
+}
+function drawBubbles(hover) {
+  const cv = $("#bubbles");
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight || 420;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = "#0b1020";
+  ctx.fillRect(0, 0, w, h);
+  const balls = state.bubbles.slice().sort((a, b) => b.pct - a.pct);
+  if (!balls.length) {
+    ctx.fillStyle = "#94a3b8"; ctx.font = "14px sans-serif";
+    ctx.fillText("No holder data.", 16, 30);
+    return;
+  }
+  const maxPct = balls[0].pct || 1;
+  const placed = [];
+  const cx = w / 2, cy = h / 2;
+  balls.forEach((b, i) => {
+    const r = Math.max(9, Math.sqrt(b.pct / maxPct) * Math.min(w, h) * 0.30);
+    let px, py;
+    if (i === 0) { px = cx; py = cy; }
+    else {
+      // golden-angle spiral, pushed out until it stops overlapping
+      let ang = i * 2.39996, dist = r + (placed[0] ? placed[0].r : 0) + 14;
+      let ok = false;
+      for (let tries = 0; tries < 60 && !ok; tries++) {
+        px = cx + Math.cos(ang) * dist;
+        py = cy + Math.sin(ang) * dist * 0.85;
+        ok = px - r > 6 && px + r < w - 6 && py - r > 6 && py + r < h - 6 &&
+          placed.every((p) => Math.hypot(p.x - px, p.y - py) > p.r + r + 5);
+        if (!ok) { ang += 0.55; dist += 7; }
+      }
+      if (!ok) { px = cx + Math.cos(ang) * dist; py = cy + Math.sin(ang) * dist * 0.85; }
+    }
+    placed.push({ x: px, y: py, r, b });
+  });
+  placed.forEach((p) => {
+    const base = p.b.kind === "pool" ? "#22d3ee" : p.b.kind === "burn" ? "#ef4444" : p.b.kind === "creator" ? "#f59e0b" : "#3b82f6";
+    const g = ctx.createRadialGradient(p.x - p.r * 0.35, p.y - p.r * 0.4, p.r * 0.1, p.x, p.y, p.r);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.25, base);
+    g.addColorStop(1, "#0b1020");
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    if (p.b.kind === "creator") { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 2, 0, Math.PI * 2); ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.stroke(); }
+    if (hover && hover.b === p.b) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); }
+    if (p.r >= 22) {
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.font = "bold " + Math.min(13, p.r / 3) + "px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(p.b.label, p.x, p.y - 6);
+      ctx.font = Math.min(11, p.r / 3.4) + "px sans-serif";
+      ctx.fillText(p.b.pct.toFixed(2) + "%", p.x, p.y + 9);
+    }
+  });
+  cv._placed = placed;
+  cv.onmousemove = (ev) => {
+    const r = cv.getBoundingClientRect();
+    const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    const hit = (cv._placed || []).find((p) => Math.hypot(p.x - mx, p.y - my) <= p.r);
+    const info = $("#bubble-info");
+    if (hit) {
+      info.innerHTML = "<b>" + esc(hit.b.label) + "</b> — " + esc(hit.b.address) + " · holds <b>" + hit.b.pct.toFixed(2) + "%</b>" + (hit.b.kind === "creator" ? " · creator" : "");
+      drawBubbles(hit);
+    } else {
+      info.textContent = "Hover a ball to see who holds it. POOL is the locked pool liquidity, BURN is burned supply.";
+      drawBubbles(null);
+    }
+  };
+}
+$("#btn-back").addEventListener("click", () => { location.hash = ""; showList(); });
+</script>
+<script>
+"use strict";
+/* ================= wallet ================= */
+const walletProviders = new Map(); // uuid -> {info, provider}
+function discoverWallets() {
+  window.addEventListener("eip6963:announceProvider", (ev) => {
+    walletProviders.set(ev.detail.info.uuid, ev.detail);
+  });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+  // Fallback: a plain injected provider with no EIP-6963 announcement.
+  setTimeout(() => {
+    if (window.ethereum && !Array.from(walletProviders.values()).some((d) => d.provider === window.ethereum)) {
+      walletProviders.set("injected", { info: { name: "Browser wallet", icon: "" }, provider: window.ethereum });
+    }
+    renderWalletList();
+  }, 400);
+}
+function renderWalletList() {
+  const box = $("#wallet-list");
+  const entries = Array.from(walletProviders.values());
+  if (!entries.length) {
+    box.innerHTML = '<div class="empty">No wallet found in this browser. Open this page in MetaMask, Rabby or OKX — or use WalletConnect once a project ID is set up.</div>';
+    return;
+  }
+  box.innerHTML = "";
+  entries.forEach((d) => {
+    const b = document.createElement("button");
+    b.className = "wallet-opt";
+    b.innerHTML = '<span style="font-size:20px">' + (d.info.icon ? '<img src="' + esc(d.info.icon) + '" style="width:24px;height:24px" alt="" />' : "👛") + "</span>" +
+      "<span><span class='nm'>" + esc(d.info.name || "Browser wallet") + "</span><br/><span class='ds'>Injected wallet in this browser</span></span>" +
+      '<span class="tag">EIP-6963</span>';
+    b.addEventListener("click", () => connectWallet(d.provider));
+    box.appendChild(b);
+  });
+}
+async function connectWallet(provider) {
+  try {
+    const accounts = await provider.request({ method: "eth_requestAccounts" });
+    const address = accounts[0];
+    // Switch to Elysium (chain 99901).
+    try {
+      await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
+    } catch (e) {
+      if (e && e.code === 4902) {
+        await provider.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: CHAIN_HEX, chainName: "Elysium",
+            nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
+            rpcUrls: ["https://rpc.montramarkets.xyz"],
+          }],
+        });
+      } else throw e;
+    }
+    let balanceHype = null;
+    try {
+      const bj = await getJson("/api/launchpad-balance?address=" + address);
+      balanceHype = bj.balanceHype;
+    } catch (e) { /* balance stays unknown */ }
+    state.wallet = { address, provider, balanceHype };
+    updateWalletButton();
+    closeOverlay("#wallet-overlay");
+    toast("Connected " + shortAddr(address));
+    if ($("#launch-overlay").classList.contains("open")) updateEstimate();
+  } catch (e) {
+    toast("Wallet connection failed: " + (e && e.message ? e.message : e));
+  }
+}
+function updateWalletButton() {
+  const b = $("#btn-wallet");
+  if (state.wallet) {
+    b.innerHTML = '<span>🟢</span><span class="addr">' + shortAddr(state.wallet.address) + "</span>" +
+      (state.wallet.balanceHype != null ? '<span class="bal">' + Number(state.wallet.balanceHype).toFixed(4) + " HYPE</span>" : "");
+  } else {
+    b.innerHTML = '<span>🔗</span><span class="addr">Connect wallet</span>';
+  }
+}
+$("#btn-wallet").addEventListener("click", () => {
+  renderWalletList();
+  $("#wallet-overlay").classList.add("open");
+});
+$("#btn-wallet-close").addEventListener("click", () => closeOverlay("#wallet-overlay"));
+
+/* ================= factory (fees) ================= */
+async function loadFactory() {
+  if (state.factory) return state.factory;
+  state.factory = await getJson("/api/launchpad-factory");
+  // Fill the Pair dropdown: HYPE launches; other quotes are listed but disabled.
+  const sel = $("#pair-select");
+  sel.innerHTML = "";
+  (state.factory.quotes || []).forEach((q) => {
+    const o = document.createElement("option");
+    o.value = q.symbol;
+    o.textContent = "Pair: " + q.symbol + (q.symbol === "HYPE" ? "" : " (soon)");
+    o.disabled = q.symbol !== "HYPE";
+    sel.appendChild(o);
+  });
+  return state.factory;
+}
+function feeRowsHtml(f) {
+  const c = f.config;
+  const total = (c.totalFeePips / 10000).toFixed(2);
+  const creator = (c.creatorFeePips / 10000).toFixed(2);
+  const protocol = (c.protocolFeePips / 10000).toFixed(2);
+  const lp = (c.lpFeePips / 10000).toFixed(2);
+  return '<div class="row"><span>Launch fee (read live from the factory)</span><b>' + f.launchFeeHype + " HYPE</b></div>" +
+    '<div class="row"><span>Launches open</span><b>' + (f.launchEnabled ? "yes" : "NO — paused") + "</b></div>" +
+    '<div class="row"><span>Fee tier (config 0, HYPE pair)</span><b>' + total + "% total</b></div>" +
+    '<div class="row"><span>· creator share</span><b>' + creator + "%</b></div>" +
+    '<div class="row"><span>· protocol share</span><b>' + protocol + "%</b></div>" +
+    '<div class="row"><span>· LP share (after LP line)</span><b>' + lp + "%</b></div>" +
+    '<div class="row"><span>Base supply</span><b>' + fmtNum(Number(BigInt(c.baseSupply) / 10n ** 18n)) + " tokens</b></div>" +
+    '<div class="row"><span>Opening market cap (implied)</span><b>≈ ' + f.openingMcHype.toFixed(1) + " HYPE</b></div>";
+}
+
+/* ================= launch modal ================= */
+function openOverlay(sel) { $(sel).classList.add("open"); }
+function closeOverlay(sel) { $(sel).classList.remove("open"); }
+async function openLaunchModal() {
+  openOverlay("#launch-overlay");
+  $("#launch-error").style.display = "none";
+  $("#launch-status").style.display = "none";
+  $("#launch-est").style.display = "none";
+  try {
+    const f = await loadFactory();
+    $("#launch-fee-box").innerHTML = feeRowsHtml(f);
+    updateEstimate();
+  } catch (e) {
+    $("#launch-fee-box").innerHTML = '<div class="row"><span>Could not read the factory: ' + esc(e.message) + "</span></div>";
+  }
+}
+$("#btn-launch-cancel").addEventListener("click", () => closeOverlay("#launch-overlay"));
+["f-firstbuy", "f-slippage", "f-supply"].forEach((id) =>
+  document.getElementById(id).addEventListener("input", updateEstimate));
+function firstBuyEstimate() {
+  // Seed math (Montra docs): with the seed as the only liquidity, the
+  // share of supply bought by a price multiple m is 1 - 1/sqrt(m), and
+  // the quote it takes is (sqrt(m) - 1) x opening market cap, before fees.
+  // Validated against CRUMBLE's real first buy (0.8 HYPE -> ~18.2M
+  // tokens): within 0.2%. A +0.5% bias keeps minOut inside the factory's
+  // "refused below 99% of its estimate" window.
+  const f = state.factory;
+  if (!f) return null;
+  const firstBuy = parseFloat($("#f-firstbuy").value) || 0;
+  const supply = parseFloat($("#f-supply").value.replace(/,/g, "")) || 1e9;
+  if (firstBuy <= 0) return { firstBuy, supply, tokensOut: 0, minOut: 0 };
+  const fee = f.config.totalFeePips / 1e6;
+  const afterFee = firstBuy * (1 - fee);
+  const sqrtM = 1 + afterFee / f.openingMcHype;
+  const tokensOut = (1 - 1 / sqrtM) * supply * 1.005;
+  const slippage = parseFloat($("#f-slippage").value) || 0.01;
+  const minOut = tokensOut * (1 - slippage);
+  return { firstBuy, supply, tokensOut, minOut };
+}
+function updateEstimate() {
+  const box = $("#launch-est");
+  if (!state.factory) return;
+  const est = firstBuyEstimate();
+  if (!est || est.firstBuy <= 0) { box.style.display = "none"; return; }
+  const total = est.firstBuy + Number(state.factory.launchFeeHype);
+  box.style.display = "";
+  box.innerHTML =
+    '<div class="row"><span>Estimated tokens from first buy</span><b>≈ ' + fmtNum(est.tokensOut) + "</b></div>" +
+    '<div class="row"><span>Minimum received (slippage ' + (parseFloat($("#f-slippage").value) * 100) + "%)</span><b>≈ " + fmtNum(est.minOut) + "</b></div>" +
+    '<div class="row"><span>Launch fee + first buy</span><b>' + total.toFixed(4) + " HYPE</b></div>" +
+    (state.wallet && state.wallet.balanceHype != null
+      ? '<div class="row"><span>Your balance</span><b>' + Number(state.wallet.balanceHype).toFixed(4) + " HYPE" + (total > Number(state.wallet.balanceHype) ? " — NOT ENOUGH (plus gas)" : "") + "</b></div>"
+      : "");
+}
+$("#btn-launch-go").addEventListener("click", doLaunch);
+async function doLaunch() {
+  const errBox = $("#launch-error"), statusBox = $("#launch-status");
+  errBox.style.display = "none"; statusBox.style.display = "none";
+  const fail = (m) => { errBox.textContent = m; errBox.style.display = ""; };
+  if (typeof ethers === "undefined") return fail("The ethers library failed to load (CDN blocked?). Reload the page and try again.");
+  if (!state.wallet) return fail("Connect your wallet first — use the Connect wallet button at the top.");
+  const f = state.factory;
+  if (!f) return fail("Factory data is still loading — wait a moment and try again.");
+  if (!f.launchEnabled) return fail("Launches are paused on Montra right now.");
+  const name = $("#f-name").value.trim();
+  const symbol = $("#f-symbol").value.trim().toUpperCase();
+  const logo = $("#f-image").value.trim();
+  const desc = $("#f-desc").value.trim();
+  const website = $("#f-website").value.trim();
+  const twitter = $("#f-twitter").value.trim();
+  const telegram = $("#f-telegram").value.trim();
+  if (!name) return fail("Give the token a name.");
+  if (!symbol || !/^[A-Z0-9]{1,12}$/.test(symbol)) return fail("Symbol: 1–12 letters/digits.");
+  if (!logo) return fail("Paste an image URL for the token logo.");
+  if (!/^https?:\/\//.test(logo) && !logo.startsWith("ipfs://")) return fail("Image URL must start with https:// or ipfs://.");
+  const supplyRaw = $("#f-supply").value.replace(/,/g, "").trim();
+  if (!/^\d+$/.test(supplyRaw)) return fail("Supply must be a whole number of tokens.");
+  const supplyTokens = BigInt(supplyRaw);
+  if (supplyTokens < 1000000000n || supplyTokens > 1000000000000000n) return fail("Supply must be between 1 billion and 1 quadrillion tokens.");
+  const est = firstBuyEstimate();
+  const firstBuyWei = ethers.parseEther((est.firstBuy || 0).toString());
+  const launchFeeWei = BigInt(f.launchFeeWei);
+  const totalWei = firstBuyWei + launchFeeWei;
+  if (state.wallet.balanceHype != null && totalWei > ethers.parseEther(state.wallet.balanceHype)) {
+    return fail("Not enough HYPE: need " + (Number(totalWei) / 1e18).toFixed(4) + " HYPE (fee + first buy), plus gas.");
+  }
+  const btn = $("#btn-launch-go");
+  btn.disabled = true; btn.textContent = "Waiting for signature…";
+  try {
+    const metadata = {
+      name, symbol, description: desc,
+      image: logo, external_url: website || undefined, website: website || undefined,
+      twitter: twitter || undefined, telegram: telegram || undefined, discord: undefined,
+      attributes: [
+        { trait_type: "launch_provider", value: "montra" },
+        { trait_type: "chain", value: "elysium" },
+      ],
+    };
+    const metadataURI = "data:application/json;base64," + btoa(unescape(encodeURIComponent(JSON.stringify(metadata))));
+    const saltBytes = new Uint8Array(32);
+    crypto.getRandomValues(saltBytes);
+    const salt = "0x" + Array.from(saltBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const params = [
+      name, symbol, metadataURI,
+      [logo, desc, [telegram, twitter, "", website, ""]],
+      0, // configId 0: HYPE pair, 1% fee
+      supplyTokens * 10n ** 18n,
+      salt,
+      [state.wallet.address], // feeRecipients: creator's wallet
+      [10000], // feeShares: 100% to the creator
+      firstBuyWei,
+      est.minOut > 0 ? ethers.parseUnits(Math.floor(est.minOut).toString(), 18) : 0n,
+      [0, 0, "0x" + "00".repeat(32), "0x" + "00".repeat(32)], // permit: none
+    ];
+    const iface = new ethers.Interface(FACTORY_ABI);
+    const data = iface.encodeFunctionData("launch", [params]) + GBLOX_SUFFIX.slice(2);
+    const provider = new ethers.BrowserProvider(state.wallet.provider);
+    const signer = await provider.getSigner();
+    const value = totalWei;
+    statusBox.style.display = "";
+    statusBox.innerHTML = '<div class="row"><span>Sending launch transaction… sign it in your wallet.</span></div>';
+    const tx = await signer.sendTransaction({ to: FACTORY, data, value });
+    statusBox.innerHTML = '<div class="row"><span>Transaction sent</span><b class="mono">' + shortAddr(tx.hash) + '</b></div><div class="row"><span>Waiting for confirmation…</span></div>';
+    const receipt = await tx.wait();
+    let tokenAddr = null;
+    for (const log of receipt.logs) {
+      try {
+        const parsed = iface.parseLog(log);
+        if (parsed && parsed.name === "TokenLaunched") { tokenAddr = parsed.args.token; break; }
+      } catch (e) { /* not our log */ }
+    }
+    statusBox.innerHTML = '<div class="row"><span>🎉 Token launched!</span><b>' + esc(name) + " (" + esc(symbol) + ")</b></div>" +
+      '<div class="row"><span>Tx</span><b class="mono">' + shortAddr(tx.hash) + '</b></div>' +
+      (tokenAddr
+        ? '<div class="row"><span>Token</span><b class="mono">' + shortAddr(tokenAddr) + '</b></div>' +
+          '<div class="row"><span></span><a href="#/token/' + tokenAddr + '">Open it on this launchpad →</a></div>' +
+          '<div class="row"><span></span><a href="' + MONTRA_TOKEN_URL + tokenAddr + '" target="_blank" rel="noopener">View on Montra ↗</a></div>'
+        : '<div class="row"><span>Confirmed in block ' + receipt.blockNumber + ". Find it in the list above.</span></div>");
+    btn.textContent = "Launch token";
+    btn.disabled = false;
+    loadTrending(); loadList(true);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Launch token";
+    const msg = (e && e.message) || String(e);
+    if (/user rejected|User denied/i.test(msg)) return fail("You rejected the transaction in your wallet. Nothing was launched.");
+    return fail("Launch failed: " + msg.slice(0, 300));
+  }
+}
+
+/* ================= analytics ================= */
+async function openStats() {
+  openOverlay("#stats-overlay");
+  try {
+    const s = await getJson("/api/launchpad-stats");
+    $("#stats-body").innerHTML = '<div class="stat-grid">' +
+      stat("Tokens launched", fmtNum(s.tokensLaunched)) +
+      stat("Launched (24h)", fmtNum(s.launched24h)) +
+      stat("Holders", fmtNum(s.holders)) +
+      stat("Volume (24h)", fmtUsd(s.volume24hUsd)) +
+      stat("Volume (all time)", fmtUsd(s.volumeUsd)) +
+      stat("Fees (24h)", fmtUsd(s.fees24hUsd)) +
+      stat("Fees (all time)", fmtUsd(s.feesUsd)) +
+      stat("Swaps (24h)", fmtNum(s.swaps24h)) +
+      "</div>";
+  } catch (e) {
+    $("#stats-body").innerHTML = '<div class="err">Stats failed to load: ' + esc(e.message) + "</div>";
+  }
+}
+function stat(l, v) { return '<div class="stat"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + "</div></div>"; }
+$("#btn-stats-close").addEventListener("click", () => closeOverlay("#stats-overlay"));
+
+/* ================= routing + init ================= */
+function route() {
+  const m = location.hash.match(/^#\/token\/(0x[0-9a-fA-F]{40})$/);
+  if (m) loadDetail(m[1]);
+  else showList();
+}
+window.addEventListener("hashchange", route);
+$$(".overlay").forEach((o) => o.addEventListener("click", (e) => { if (e.target === o) o.classList.remove("open"); }));
+discoverWallets();
+loadFactory().catch(() => {});
+loadTrending();
+loadList(true);
+route();
+</script>
+</body>
+</html>
