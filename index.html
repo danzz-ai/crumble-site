@@ -143,6 +143,17 @@ button{font-family:inherit;cursor:pointer;min-height:36px}
 .hero-logo{width:46px;height:49px;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(6,40,80,.35))}
 .hero h1{margin:8px 0 0;font-size:37px;font-weight:500;letter-spacing:-.015em;line-height:1.12;color:#fff;text-shadow:0 2px 22px rgba(15,45,95,.45)}
 .hero p{margin:10px 0 0;font-size:15.5px;line-height:1.5;font-weight:500;color:rgba(255,255,255,.95);max-width:470px;text-shadow:0 1px 14px rgba(15,45,95,.5)}
+.ca-pill{margin-top:14px;pointer-events:auto;display:inline-flex;align-items:center;gap:8px;max-width:100%;background:rgba(8,30,58,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 6px 6px 12px;color:#fff;box-shadow:0 10px 28px rgba(4,32,64,.35);font-size:12.5px}
+.ca-label{font-weight:800;letter-spacing:.08em;font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
+.ca-addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#fff;text-decoration:none;font-size:12.5px;white-space:nowrap}
+.ca-addr:hover{text-decoration:underline}
+.ca-copy{background:#fff;border:0;color:#0a2540;font-weight:800;font-size:12px;border-radius:999px;padding:5px 12px;min-height:28px;white-space:nowrap}
+.ca-copy:hover{background:#eaf4ff}
+body.light-mode .ca-pill{background:rgba(255,255,255,.72);border-color:rgba(10,37,64,.14);color:#0a2540}
+body.light-mode .ca-label{color:rgba(10,37,64,.7)}
+body.light-mode .ca-addr{color:#0a2540}
+body.light-mode .ca-copy{background:#0a2540;color:#fff}
+body.light-mode .ca-copy:hover{background:#12283f}
 .chain-switch{display:flex;gap:4px;background:rgba(10,37,64,.55);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px;margin-top:14px;pointer-events:auto;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .chain-switch button{border:0;background:transparent;color:rgba(255,255,255,.85);font:inherit;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;cursor:pointer;min-height:32px}
 .chain-switch button.active{background:#fff;color:#0a2540}
@@ -605,6 +616,11 @@ body.light-mode .wallet-addr{color:#33506e}
         <div class="chain-switch" id="chainSwitch" role="group" aria-label="Chain: Pons or Montra">
           <button type="button" data-chain="pons" class="active"><span class="dot" style="background:#8ab6ff"></span>Pons</button>
           <button type="button" data-chain="montra"><span class="dot" style="background:#2ee6a8"></span>Montra</button>
+        </div>
+        <div class="ca-pill" id="caPill">
+          <span class="ca-label">CRMB&nbsp;CA</span>
+          <a class="ca-addr" href="https://montramarkets.xyz/token/0xc37176fc256cec5d0188ad2b8aedd1d1b476ff90" target="_blank" rel="noopener" title="0xc37176fc256cec5d0188ad2b8aedd1d1b476ff90">0xc371…ff90</a>
+          <button type="button" class="ca-copy" id="caCopy">Copy</button>
         </div>
       </header>
 
@@ -2257,6 +2273,19 @@ document.addEventListener("keydown", function (e) {
 /* Chain toggle: default Pons (or the saved choice) — the toggle in
    the hero switches Terminal, Ask, Chart labels and Portfolio. */
 applyChainMode(chainMode);
+
+/* CRMB CA copy button */
+(function(){
+  var btn=document.getElementById('caCopy');
+  if(!btn) return;
+  var ADDR='0xc37176fc256cec5d0188ad2b8aedd1d1b476ff90';
+  btn.addEventListener('click',function(){
+    function done(){btn.textContent='Copied \u2713';setTimeout(function(){btn.textContent='Copy';},1600);}
+    function fallback(){var ta=document.createElement('textarea');ta.value=ADDR;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(ta);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ADDR).then(done,function(){fallback();});}
+    else fallback();
+  });
+})();
 </script>
 </body>
 </html>
